@@ -71,6 +71,11 @@ h1{font-size:20px;margin:4px 0 12px}
   <p class="note" id="lmsg"></p>
   <input id="uid" type="text" maxlength="30" autocomplete="username" placeholder="ID">
   <input id="upw" type="password" autocomplete="current-password" placeholder="パスワード（6文字以上）" hidden>
+  <div id="rolebox" hidden>
+    <div class="note" style="margin-top:6px">新規登録のときの、アカウントの種類</div>
+    <label style="display:block;cursor:pointer;margin:4px 0"><input type="radio" name="role" value="editor" checked> 進捗を作る（作品を登録して、仲間に共有する）</label>
+    <label style="display:block;cursor:pointer;margin:4px 0"><input type="radio" name="role" value="viewer"> 閲覧のみ（共有された進捗を見るだけ）</label>
+  </div>
   <div class="row2"><button id="go" class="btn pri">ログイン</button><button id="up" class="btn" hidden>新規登録</button></div>
   <div id="lerr" class="note"></div>
 </div>
@@ -78,6 +83,7 @@ h1{font-size:20px;margin:4px 0 12px}
   <div class="bar2"><span>ID：<b id="who"></b></span>
     <input id="dname" class="dn" type="text" maxlength="20" placeholder="表示名（任意）" hidden>
     <span class="sp"></span>
+    <button id="upg" class="btn" hidden>進捗を作る側に切り替える</button>
     <button id="exp" class="btn">バックアップ保存</button>
     <button id="imp" class="btn">バックアップ復元</button>
     <button id="out" class="btn">ログアウト</button>
@@ -140,10 +146,10 @@ const normWork=w=>{const c=+w.created||Date.now();return {id:(String(w.id||"").r
 const worksOf=d=>Array.isArray(d&&d.works)?d.works.map(normWork):[];
 
 /* ---- 状態 ---- */
-let myId=null,uid=null,store={members:{},pws:{},names:{},migrated:{},groups:{}},model={works:[newWork()]},curId=null,saveTimer=null,saving=Promise.resolve(),forceRoom=false;
+let myId=null,uid=null,store={members:{},pws:{},names:{},migrated:{},groups:{},roles:{}},model={works:[newWork()]},curId=null,saveTimer=null,saving=Promise.resolve(),forceRoom=false;
 let FB=null,cloudIds=new Set(),lastJson={};
 const groups=new Map(); // 共有グループ（キー：ルームID）
-let limitOpen=false;
+let limitOpen=false,viewer=false,pendingRole=null;
 const touched={}; // 作品ごとの「前回保存時の内容」。内容が変わったら最終更新日を更新する
 function baselineOf(w){if(!(w.id in touched))touched[w.id]=contentJson(w)}
 function touchAll(){
@@ -157,7 +163,7 @@ function touchAll(){
 /* ---- ローカル保存 ---- */
 const KEY="mangaProgress.v1";
 function loadStore(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==="object")store=o}}catch(e){}
-  for(const k of ["members","pws","names","migrated","groups"])if(!store[k]||typeof store[k]!=="object")store[k]={}}
+  for(const k of ["members","pws","names","migrated","groups","roles"])if(!store[k]||typeof store[k]!=="object")store[k]={}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(store));return true}catch(e){return false}}
 const dname=()=>(store.names[myId]||myId||"");
 
@@ -232,7 +238,7 @@ async function joinGroup(name,pw,keepList){
   groups.set(hash,g);
   if(!keepList)saveGroupsLocal();
   renderShare();if(!$("#team").hidden)renderTeam();
-  await syncGroup(g,true);
+  if(!viewer)await syncGroup(g,true);
   if(groups.get(hash)!==g)return "ok";
   g.unsub=FB.fs.onSnapshot(FB.fs.collection(FB.db,"rooms",hash,"works"),async snap=>{
     const seq=++g.seq,data={},stale=[];
@@ -265,7 +271,7 @@ function closeGroups(){for(const g of groups.values()){if(g.unsub)g.unsub();g.se
 
 /* ---- 保存 ---- */
 function queueSave(){
-  if(!myId)return;
+  if(!myId||viewer)return;
   clearTimeout(saveTimer);$("#status").textContent="保存中…";
   saveTimer=setTimeout(()=>{
     touchAll();
@@ -287,7 +293,7 @@ function sweep(){
 setInterval(()=>{if(myId)sweep()},600000);
 
 /* ---- タブ ---- */
-function tab(n){$("#t1").className=n==1?"on":"";$("#t2").className=n==2?"on":"";$("#mine").hidden=n!=1;$("#team").hidden=n!=2;if(n==2)renderTeam()}
+function tab(n){if(viewer)n=2;$("#t1").className=n==1?"on":"";$("#t2").className=n==2?"on":"";$("#mine").hidden=n!=1;$("#team").hidden=n!=2;if(n==2)renderTeam()}
 $("#t1").onclick=()=>tab(1);$("#t2").onclick=()=>tab(2);
 
 /* ---- 自分の進捗 ---- */
@@ -431,11 +437,11 @@ function renderTeam(){
   if(!CLOUD){root.append(h("div",{className:"card"},h("b",{},"共有にはFirebaseの設定が必要です"),
     h("p",{className:"note"},"index.html の先頭にある FIREBASE_CONFIG に、Firebaseプロジェクトの値を入力すると、共有パスワードでの進捗共有が使えるようになります。")));return}
   if(!groups.size){
-    root.append(groupForm("🔑 共有グループに参加する","仲間と同じ共有パスワードを入力すると、そのグループの人の進捗がここにリアルタイムで表示されます。共有する作品は、作品ごとに選べます（「自分の進捗」タブ）。共有される進捗はパスワードで暗号化されて保存されます。"));
+    root.append(groupForm("🔑 共有グループに参加する",viewer?"共有パスワードを入力すると、そのグループの人が共有している進捗を、ここで見られます。共有パスワードは、進捗を共有している人に教えてもらってください。":"仲間と同じ共有パスワードを入力すると、そのグループの人の進捗がここにリアルタイムで表示されます。共有する作品は、作品ごとに選べます（「自分の進捗」タブ）。共有される進捗はパスワードで暗号化されて保存されます。"));
     return;
   }
   for(const g of groups.values()){
-    const members=[{name:dname(),works:model.works.filter(w=>!isBlank(w)&&isShared(w,g.hash)),me:true,t:Infinity}];
+    const members=viewer?[]:[{name:dname(),works:model.works.filter(w=>!isBlank(w)&&isShared(w,g.hash)),me:true,t:Infinity}];
     for(const k of Object.keys(g.data))members.push({name:g.data[k].name,works:g.data[k].works,me:false,t:g.data[k].t});
     members.sort((a,b)=>(b.t-a.t)||0);
     let arm=false;
@@ -446,16 +452,24 @@ function renderTeam(){
     sec.append(h("div",{className:"bar2"},h("b",{},"🔑 "+g.name),h("span",{className:"note"},"（"+members.length+"人）"),h("span",{className:"sp"}),lv));
     if(!g.ready)sec.append(h("p",{className:"note"},"読み込み中…"));
     else{
-      if(members.length<=1)sec.append(h("p",{className:"note"},"同じパスワードの仲間はまだいません。仲間が参加すると表示されます（パスワードの打ち間違いにもご注意ください）。"));
+      if(members.length<=(viewer?0:1))sec.append(h("p",{className:"note"},(viewer?"このグループで共有されている進捗は、まだありません（パスワードの打ち間違いにもご注意ください）。":"同じパスワードの仲間はまだいません。仲間が参加すると表示されます（パスワードの打ち間違いにもご注意ください）。")));
       for(const m of members)sec.append(memberCard(m,m.me?"このグループに共有している作品はありません（「自分の進捗」タブで共有先にチェックを入れてください）":"このグループに共有されている作品はありません"));
     }
     root.append(sec);
   }
-  if(groups.size<5)root.append(groupForm("＋ 別のグループに参加する","パスワードが違うグループを、5つまで追加できます。作品ごとに、見せるグループを選べます。"));
+  if(groups.size<5)root.append(groupForm("＋ 別のグループに参加する",viewer?"パスワードが違うグループを、5つまで追加できます。":"パスワードが違うグループを、5つまで追加できます。作品ごとに、見せるグループを選べます。"));
 }
 
 /* ---- ログイン ---- */
+function enterViewer(){
+  viewer=true;
+  $("#who").textContent=myId+"（閲覧のみ）";$("#login").hidden=true;$("#app").hidden=false;$("#status").textContent="";
+  $("#t1").hidden=true;$("#exp").hidden=true;$("#imp").hidden=true;$("#dname").hidden=true;$("#upg").hidden=false;
+  $("#notice").textContent="※ 閲覧専用のアカウントです。共有パスワードを入力すると、共有されている進捗を見られます。";
+  tab(2);
+}
 function enterApp(){
+  viewer=false;$("#t1").hidden=false;$("#exp").hidden=false;$("#imp").hidden=false;$("#upg").hidden=true;
   limitOpen=false;
   $("#who").textContent=myId;$("#login").hidden=true;$("#app").hidden=false;$("#status").textContent="";
   $("#notice").textContent="※ 登録した進捗データは、最終更新から"+EXPIRE_DAYS+"日で自動的に削除されます（編集すると、そこから90日に延びます）。";
@@ -479,17 +493,35 @@ async function cloudAuth(signup){
   if(pw.length<6){err.textContent="パスワードは6文字以上にしてください";return}
   if(!FB){err.textContent="Firebaseに接続中です。少し待ってからお試しください";return}
   err.textContent="確認中…";
+  const rs=document.querySelector("input[name=role]:checked");
+  pendingRole=signup?(rs&&rs.value==="viewer"?"viewer":"editor"):null;
   try{
     if(signup)await FB.au.createUserWithEmailAndPassword(FB.auth,emailOf(id),pw);
     else await FB.au.signInWithEmailAndPassword(FB.auth,emailOf(id),pw);
     err.textContent="";
-  }catch(e){err.textContent=authMsg(e&&e.code)}
+  }catch(e){pendingRole=null;err.textContent=authMsg(e&&e.code)}
 }
 async function startCloud(u){
   if(myId&&uid===u.uid)return;
   uid=u.uid;myId=String(u.email||"").split("@")[0];
   $("#login").hidden=true;$("#app").hidden=false;$("#who").textContent=myId;$("#status").textContent="読み込み中…";$("#mine").replaceChildren();
-  let ws=[],note="";
+  let ws=[],note="",role=null;
+  try{
+    const ps=await FB.fs.getDocs(FB.fs.collection(FB.db,"users",uid,"profile"));
+    const pd=ps.docs.find(x=>x.id==="main"),pv=pd&&pd.data();
+    role=pv&&(pv.role==="viewer"||pv.role==="editor")?pv.role:null;
+  }catch(e){}
+  if(!role){
+    role=pendingRole||store.roles[myId]||"editor";
+    if(pendingRole){try{await FB.fs.setDoc(wref("users",uid,"profile","main"),{role})}catch(e){}}
+  }
+  pendingRole=null;store.roles[myId]=role;persist();
+  if(role==="viewer"){
+    model={works:[]};curId=null;enterViewer();
+    const vl=Array.isArray(store.groups[myId])?store.groups[myId]:[];
+    if(window.crypto&&crypto.subtle)for(const it of vl.slice(0,5))if(it&&it.pw)joinGroup(it.name,String(it.pw),true).catch(()=>{});
+    return;
+  }
   try{
     const snap=await FB.fs.getDocs(FB.fs.collection(FB.db,"users",uid,"works"));
     cloudIds=new Set();lastJson={};
@@ -514,7 +546,7 @@ async function startCloud(u){
 }
 function resetSession(){
   clearTimeout(saveTimer);closeGroups();for(const k of Object.keys(touched))delete touched[k];
-  myId=null;uid=null;cloudIds=new Set();lastJson={};
+  myId=null;uid=null;cloudIds=new Set();lastJson={};viewer=false;pendingRole=null;
   $("#app").hidden=true;$("#login").hidden=false;$("#upw").value="";$("#lerr").textContent="";
 }
 $("#go").onclick=()=>CLOUD?cloudAuth(false):localLogin($("#uid").value);
@@ -524,6 +556,13 @@ $("#upw").onkeydown=e=>{if(e.key==="Enter")$("#go").click()};
 $("#out").onclick=async()=>{
   if(CLOUD&&FB){try{await saving}catch(e){}try{await FB.au.signOut(FB.auth)}catch(e){}resetSession()}
   else{myId=null;$("#app").hidden=true;$("#login").hidden=false;$("#uid").value="";$("#uid").focus()}
+};
+let upArm=false;
+$("#upg").onclick=async()=>{
+  const b=$("#upg");
+  if(!upArm){upArm=true;b.textContent="もう一度押すと切り替えます";setTimeout(()=>{upArm=false;b.textContent="進捗を作る側に切り替える"},3000);return}
+  try{await FB.fs.setDoc(wref("users",uid,"profile","main"),{role:"editor"});store.roles[myId]="editor";persist();location.reload()}
+  catch(e){$("#status").textContent="切り替えできませんでした。通信状況とルールの公開を確認してください"}
 };
 $("#dname").onchange=e=>{const v=e.target.value.trim().slice(0,20);if(v)store.names[myId]=v;else delete store.names[myId];persist();if(groups.size){forceRoom=true;queueSave()}};
 
@@ -563,7 +602,7 @@ if(!CLOUD){
   $("#uid").placeholder="ID（例：tanaka）";if(store.last)$("#uid").value=store.last;
 }else{
   $("#lmsg").textContent="IDとパスワードでログインします。はじめての方は「新規登録」を押してください。IDは半角英数字です（共有パスワードとは別のものです）。";
-  $("#upw").hidden=false;$("#up").hidden=false;$("#uid").placeholder="ID（半角英数字 例：tanaka）";
+  $("#upw").hidden=false;$("#up").hidden=false;$("#rolebox").hidden=false;$("#uid").placeholder="ID（半角英数字 例：tanaka）";
   loadFB().then(()=>FB.au.onAuthStateChanged(FB.auth,u=>{if(u)startCloud(u);else if(myId)resetSession()}))
     .catch(()=>{$("#lerr").textContent="Firebaseに接続できませんでした。ネットワークと FIREBASE_CONFIG を確認してください"});
 }
