@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>漫画原稿 進捗管理</title>
+<title>GANBARE-fighter</title>
 <style>
 :root{--bg:#faf8f5;--card:#fff;--tx:#2b2622;--sub:#7a716a;--line:#e6e0d9;--ac:#d9582b;--bar:#ece6df;--ok:#2f9e6b;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -65,7 +65,7 @@ h1{font-size:20px;margin:4px 0 12px}
 </head>
 <body>
 <main>
-<h1>📖 漫画原稿 進捗管理</h1>
+<h1>GANBARE-fighter</h1>
 <div id="login" class="card login">
   <b>ログイン</b>
   <p class="note" id="lmsg"></p>
@@ -84,7 +84,7 @@ h1{font-size:20px;margin:4px 0 12px}
     <input id="file" type="file" accept=".json,application/json" hidden></div>
   <div class="tabs"><button id="t1" class="on">自分の進捗</button><button id="t2">みんなの進捗</button></div>
   <div id="status" class="note"></div>
-  <div id="notice" class="note">※ 登録した進捗データは、作成から90日で自動的に削除されます。</div>
+  <div id="notice" class="note">※ 登録した進捗データは、最終更新から90日で自動的に削除されます。</div>
   <section id="mine"></section>
   <section id="team" hidden></section>
 </div>
@@ -103,6 +103,7 @@ const FIREBASE_CONFIG={
 };
 const FB_BASE="https://www.gstatic.com/firebasejs/10.14.1/";
 const EXPIRE_DAYS=90,EXPIRE_MS=EXPIRE_DAYS*864e5;
+const MAX_WORKS=15; // 1人が登録できる作品数の上限
 const CLOUD=!!(FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.projectId);
 
 const STAGES=[["plot","プロット"],["name","ネーム"],["draft","下書き"],["art","作画"],["tone","トーン"],["etc","その他"]];
@@ -114,10 +115,11 @@ const allPct=w=>{const a=STAGES.filter(([k])=>!(w.off&&w.off[k])).map(([k])=>pct
 const bar=p=>h("div",{className:"bar"},h("i",{className:p>=100?"full":"",style:"width:"+p+"%"}));
 const emptyStages=()=>Object.fromEntries(STAGES.map(([k])=>[k,[]]));
 const newId=()=>"w"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const newWork=()=>({id:newId(),title:"",due:null,off:{},stages:emptyStages(),created:Date.now(),shared:[]});
+const newWork=()=>({id:newId(),title:"",due:null,off:{},stages:emptyStages(),created:Date.now(),updated:Date.now(),shared:[]});
 const isShared=(w,hash)=>Array.isArray(w.shared)?w.shared.includes(hash):true; // shared未設定の旧データは、参加中の全グループに共有
 const isBlank=w=>!w.title&&!w.due&&STAGES.every(([k])=>!w.stages[k].length);
-const alive=w=>w.created+EXPIRE_MS>Date.now();
+const lastTs=w=>w.updated||w.created;
+const alive=w=>lastTs(w)+EXPIRE_MS>Date.now();
 const toLocal=ts=>{const d=new Date(ts-new Date(ts).getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};
 function paint(el,ts){
   el.dataset.due=ts||"";
@@ -128,19 +130,29 @@ function paint(el,ts){
 }
 setInterval(()=>document.querySelectorAll(".cd").forEach(e=>paint(e,+e.dataset.due||null)),20000);
 function expInfo(w){
-  const left=w.created+EXPIRE_MS-Date.now(),d=Math.max(0,Math.ceil(left/864e5)),dt=new Date(w.created+EXPIRE_MS);
-  return {text:"🗑 作成から"+EXPIRE_DAYS+"日で自動削除（"+(dt.getMonth()+1)+"/"+dt.getDate()+"・あと"+d+"日）",cls:d<=3?"exp over":d<=14?"exp soon":"exp"};
+  const left=lastTs(w)+EXPIRE_MS-Date.now(),d=Math.max(0,Math.ceil(left/864e5)),dt=new Date(lastTs(w)+EXPIRE_MS);
+  return {text:"🗑 最終更新から"+EXPIRE_DAYS+"日で自動削除（"+(dt.getMonth()+1)+"/"+dt.getDate()+"・あと"+d+"日）",cls:d<=3?"exp over":d<=14?"exp soon":"exp"};
 }
 
 /* ---- データ整形 ---- */
 const normSt=st=>{const o=emptyStages();for(const [k] of STAGES)o[k]=((st||{})[k]||[]).map(it=>it.total==null?{n:String(it.n||""),total:100,done:+it.p||0}:{n:String(it.n||""),total:+it.total||0,done:+it.done||0});return o};
-const normWork=w=>({id:(String(w.id||"").replace(/[^\w-]/g,"").slice(0,40))||newId(),title:String(w.title||""),due:+w.due||null,off:(w.off&&typeof w.off==="object")?w.off:{},stages:normSt(w.stages),created:+w.created||Date.now(),shared:Array.isArray(w.shared)?w.shared.filter(x=>typeof x==="string").slice(0,20):undefined});
+const normWork=w=>{const c=+w.created||Date.now();return {id:(String(w.id||"").replace(/[^\w-]/g,"").slice(0,40))||newId(),title:String(w.title||""),due:+w.due||null,off:(w.off&&typeof w.off==="object")?w.off:{},stages:normSt(w.stages),created:c,updated:Math.max(c,+w.updated||c),shared:Array.isArray(w.shared)?w.shared.filter(x=>typeof x==="string").slice(0,20):undefined}};
 const worksOf=d=>Array.isArray(d&&d.works)?d.works.map(normWork):[];
 
 /* ---- 状態 ---- */
 let myId=null,uid=null,store={members:{},pws:{},names:{},migrated:{},groups:{}},model={works:[newWork()]},curId=null,saveTimer=null,saving=Promise.resolve(),forceRoom=false;
 let FB=null,cloudIds=new Set(),lastJson={};
 const groups=new Map(); // 共有グループ（キー：ルームID）
+let limitOpen=false;
+const touched={}; // 作品ごとの「前回保存時の内容」。内容が変わったら最終更新日を更新する
+function baselineOf(w){if(!(w.id in touched))touched[w.id]=contentJson(w)}
+function touchAll(){
+  for(const w of model.works){
+    const c=contentJson(w);
+    if(!(w.id in touched)){touched[w.id]=c;continue}
+    if(touched[w.id]!==c){w.updated=Date.now();touched[w.id]=c}
+  }
+}
 
 /* ---- ローカル保存 ---- */
 const KEY="mangaProgress.v1";
@@ -179,7 +191,7 @@ async function cloudSave(){
     ids.add(w.id);
     const j=workJson(w);
     if(lastJson[w.id]!==j){
-      await setDoc(wref("users",uid,"works",w.id),{title:w.title,due:w.due||null,off:w.off,stages:w.stages,shared:Array.isArray(w.shared)?w.shared:null,createdAt:ts(w.created),expireAt:ts(w.created+EXPIRE_MS),t:Date.now()});
+      await setDoc(wref("users",uid,"works",w.id),{title:w.title,due:w.due||null,off:w.off,stages:w.stages,shared:Array.isArray(w.shared)?w.shared:null,createdAt:ts(w.created),updatedAt:ts(w.updated),expireAt:ts(w.updated+EXPIRE_MS),t:Date.now()});
       lastJson[w.id]=j;
     }
   }
@@ -194,8 +206,8 @@ async function syncGroup(g,force){
     ids.add(w.id);
     const j=contentJson(w)+"|"+nm;
     if(!force&&g.json[w.id]===j&&g.ids.has(w.id))continue;
-    const enc=await seal({name:nm,w:{id:w.id,title:w.title,due:w.due||null,off:w.off,stages:w.stages,created:w.created}},g.key);
-    await setDoc(wref("rooms",g.hash,"works",uid+"_"+w.id),{uid,enc,t:Date.now(),createdAt:ts(w.created),expireAt:ts(w.created+EXPIRE_MS)});
+    const enc=await seal({name:nm,w:{id:w.id,title:w.title,due:w.due||null,off:w.off,stages:w.stages,created:w.created,updated:w.updated}},g.key);
+    await setDoc(wref("rooms",g.hash,"works",uid+"_"+w.id),{uid,enc,t:Date.now(),createdAt:ts(w.created),updatedAt:ts(w.updated),expireAt:ts(w.updated+EXPIRE_MS)});
     g.json[w.id]=j;
   }
   for(const id of g.ids)if(!ids.has(id)){await deleteDoc(wref("rooms",g.hash,"works",uid+"_"+id));delete g.json[id]}
@@ -256,6 +268,7 @@ function queueSave(){
   if(!myId)return;
   clearTimeout(saveTimer);$("#status").textContent="保存中…";
   saveTimer=setTimeout(()=>{
+    touchAll();
     saving=saving.then(async()=>{
       if(CLOUD)await cloudSave();
       else{store.members[myId]={works:model.works,t:Date.now()};if(!persist())throw new Error("ls")}
@@ -268,7 +281,7 @@ function sweep(){
   if(model.works.length!==n){
     if(!model.works.length)model.works.push(newWork());
     curId=null;renderMine();queueSave();
-    $("#notice").textContent="※ 作成から"+EXPIRE_DAYS+"日を過ぎた作品を自動削除しました。";
+    $("#notice").textContent="※ 最終更新から"+EXPIRE_DAYS+"日を過ぎた作品を自動削除しました。";
   }
 }
 setInterval(()=>{if(myId)sweep()},600000);
@@ -299,15 +312,40 @@ function renderShare(){
 }
 const refs={};
 function refreshStage(k,w){const p=pctOf(w.stages[k]),r=refs[k];r.pct.textContent=p+"%";r.bar.replaceChildren(...bar(p).childNodes);const t=allPct(w);refs.all.pct.textContent=t+"%";refs.all.bar.replaceChildren(...bar(t).childNodes)}
+const fmtMD=ms=>{const d=new Date(ms);return (d.getMonth()+1)+"/"+d.getDate()};
+function limitPanel(){
+  const box=h("div",{className:"card",style:"border-color:var(--ac)"});
+  box.append(h("b",{},"登録できる作品は"+MAX_WORKS+"件までです"),
+    h("p",{className:"note"},"新しい作品を追加するには、過去の作品を削除してください。古い順に並べています。削除すると元に戻せないので、必要なら先に「バックアップ保存」をしてください。"));
+  for(const x of model.works.slice().sort((a,b)=>lastTs(a)-lastTs(b))){
+    let arm=false;
+    const btn=h("button",{className:"x del",style:"margin-left:auto",on:{click:()=>{
+      if(!arm){arm=true;btn.textContent="もう一度押すと削除";setTimeout(()=>{arm=false;btn.textContent="削除"},3000);return}
+      model.works=model.works.filter(y=>y.id!==x.id);
+      if(!model.works.length)model.works.push(newWork());
+      if(curId===x.id)curId=model.works[0].id;
+      if(model.works.length<MAX_WORKS)limitOpen=false;
+      renderMine();queueSave();
+    }}},"削除");
+    box.append(h("div",{className:"row"},h("span",{className:"nm"},x.title||"（無題）"),h("span",{className:"note"},"最終更新 "+fmtMD(lastTs(x))),btn));
+  }
+  box.append(h("button",{className:"add",on:{click:()=>{limitOpen=false;renderMine()}}},"閉じる"));
+  return box;
+}
 let delArm=false;
 function renderMine(){
   const root=$("#mine");root.replaceChildren();
+  model.works.forEach(baselineOf);
   if(!model.works.find(x=>x.id===curId))curId=model.works[0].id;
   const w=model.works.find(x=>x.id===curId);
   const chips=h("div",{className:"chips"});
   model.works.forEach(x=>chips.append(h("button",{className:x.id===curId?"on":"",on:{click:()=>{curId=x.id;delArm=false;renderMine()}}},x.title||"（無題）")));
-  chips.append(h("button",{on:{click:()=>{const n=newWork();model.works.push(n);curId=n.id;renderMine();queueSave()}}},"＋ 作品を追加"));
+  chips.append(h("button",{on:{click:()=>{
+    if(model.works.length>=MAX_WORKS){limitOpen=true;renderMine();return}
+    const n=newWork();model.works.push(n);curId=n.id;renderMine();queueSave()}}},"＋ 作品を追加"));
+  chips.append(h("span",{className:"note",style:"align-self:center"},model.works.length+" / "+MAX_WORKS+" 作品"));
   root.append(chips);
+  if(limitOpen&&model.works.length>=MAX_WORKS)root.append(limitPanel());
   root.append(h("input",{className:"title",type:"text",placeholder:"作品名・話数（例：第3話）",value:w.title,on:{input:e=>{w.title=e.target.value;chips.querySelector(".on").textContent=w.title||"（無題）";queueSave()}}}));
   const cd=h("span",{className:"cd"});paint(cd,w.due);
   const del=h("button",{className:"x del",on:{click:()=>{
@@ -418,8 +456,9 @@ function renderTeam(){
 
 /* ---- ログイン ---- */
 function enterApp(){
+  limitOpen=false;
   $("#who").textContent=myId;$("#login").hidden=true;$("#app").hidden=false;$("#status").textContent="";
-  $("#notice").textContent="※ 登録した進捗データは、作成から"+EXPIRE_DAYS+"日で自動的に削除されます。";
+  $("#notice").textContent="※ 登録した進捗データは、最終更新から"+EXPIRE_DAYS+"日で自動的に削除されます（編集すると、そこから90日に延びます）。";
   const dn=$("#dname");dn.hidden=!CLOUD;dn.value=store.names[myId]||"";
   tab(1);sweep();renderMine();
 }
@@ -455,7 +494,7 @@ async function startCloud(u){
     const snap=await FB.fs.getDocs(FB.fs.collection(FB.db,"users",uid,"works"));
     cloudIds=new Set();lastJson={};
     for(const d of snap.docs){
-      const v=d.data()||{},w=normWork({...v,id:d.id,created:v.createdAt&&v.createdAt.toMillis?v.createdAt.toMillis():Date.now()});
+      const v=d.data()||{},w=normWork({...v,id:d.id,created:v.createdAt&&v.createdAt.toMillis?v.createdAt.toMillis():Date.now(),updated:v.updatedAt&&v.updatedAt.toMillis?v.updatedAt.toMillis():undefined});
       if(!alive(w)){FB.fs.deleteDoc(wref("users",uid,"works",d.id)).catch(()=>{});continue}
       ws.push(w);cloudIds.add(w.id);lastJson[w.id]=workJson(w);
     }
@@ -474,7 +513,7 @@ async function startCloud(u){
   if(window.crypto&&crypto.subtle)for(const it of list.slice(0,5))if(it&&it.pw)joinGroup(it.name,String(it.pw),true).catch(()=>{});
 }
 function resetSession(){
-  clearTimeout(saveTimer);closeGroups();
+  clearTimeout(saveTimer);closeGroups();for(const k of Object.keys(touched))delete touched[k];
   myId=null;uid=null;cloudIds=new Set();lastJson={};
   $("#app").hidden=true;$("#login").hidden=false;$("#upw").value="";$("#lerr").textContent="";
 }
@@ -505,10 +544,15 @@ $("#file").onchange=async e=>{
     else if(o.members&&typeof o.members==="object"){const m=o.members[myId]||Object.values(o.members)[0];if(m&&Array.isArray(m.works))src=m.works}
     if(!src)throw 0;
     const inc=src.map(normWork).filter(alive),by=new Map(model.works.filter(w=>!isBlank(w)).map(w=>[w.id,w]));
-    for(const w of inc)by.set(w.id,w);
+    let added=0,skipped=0;
+    for(const w of inc.sort((a,b)=>lastTs(b)-lastTs(a))){
+      if(by.has(w.id)){by.set(w.id,w);added++}
+      else if(by.size<MAX_WORKS){by.set(w.id,w);added++}
+      else skipped++;
+    }
     model.works=[...by.values()];if(!model.works.length)model.works.push(newWork());
     curId=null;renderMine();queueSave();
-    setTimeout(()=>{$("#status").textContent="バックアップを復元しました（"+inc.length+"件）"},0);
+    $("#notice").textContent="※ バックアップを復元しました（"+added+"件）"+(skipped?"。上限"+MAX_WORKS+"件のため、"+skipped+"件は読み込んでいません。不要な作品を削除してからもう一度お試しください。":"。");
   }catch(err){$("#status").textContent="読み込めませんでした。このアプリで保存したJSONファイルを選んでください"}
 };
 
