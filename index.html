@@ -64,16 +64,16 @@ h1{font-size:20px;margin:4px 0 12px}
 <h1>📖 漫画原稿 進捗管理</h1>
 <div id="login" class="card login">
   <b>ログイン</b>
-  <p class="note">あなたのID（名前）を入力してください。データはこの端末のブラウザ内に保存されます。</p>
+  <p class="note">あなたのID（名前）を入力してください。データはこの端末のブラウザ内に保存されます（サーバーには送信されません）。</p>
   <input id="uid" type="text" maxlength="30" placeholder="ID（例：tanaka）">
   <button id="go" class="btn pri">ログイン</button>
 </div>
 <div id="app" hidden>
   <div class="bar2"><span>ID：<b id="who"></b></span><span class="sp"></span>
-    <button id="exp" class="btn">データを書き出す</button>
-    <button id="imp" class="btn">データを読み込む</button>
+    <button id="exp" class="btn">バックアップ保存</button>
+    <button id="imp" class="btn">バックアップ復元</button>
     <button id="out" class="btn">ログアウト</button>
-    <input id="file" type="file" accept=".json,application/json" hidden></div>
+    <input id="file" type="file" accept=".json,application/json" hidden><input id="sfile" type="file" accept=".json,application/json" hidden></div>
   <div class="tabs"><button id="t1" class="on">自分の進捗</button><button id="t2">みんなの進捗</button></div>
   <div id="status" class="note"></div>
   <section id="mine"></section>
@@ -100,16 +100,67 @@ function paint(el,ts){
 }
 setInterval(()=>document.querySelectorAll(".cd").forEach(e=>paint(e,+e.dataset.due||null)),20000);
 
-let myId=null,store={members:{}},model={works:[newWork()]},curId=null,docs={},names={},saveTimer=null;
+let roomHash=null,roomKey=null,myId=null,store={members:{},shared:{},pws:{}},model={works:[newWork()]},curId=null,docs={},names={},saveTimer=null;
 
 /* ---- tabs ---- */
 function tab(n){$("#t1").className=n==1?"on":"";$("#t2").className=n==2?"on":"";$("#mine").hidden=n!=1;$("#team").hidden=n!=2;if(n==2)renderTeam()}
 $("#t1").onclick=()=>tab(1);$("#t2").onclick=()=>tab(2);
 
+/* ---- crypto / 共有パスワード ---- */
+const TE=new TextEncoder(),TD=new TextDecoder();
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const toB64=u=>{let t="";for(let i=0;i<u.length;i+=4096)t+=String.fromCharCode.apply(null,u.subarray(i,i+4096));return btoa(t)};
+const fromB64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function roomOf(pw){return hex(await crypto.subtle.digest("SHA-256",TE.encode("manga-room-v1:"+pw))).slice(0,40)}
+async function keyOf(pw){const base=await crypto.subtle.importKey("raw",TE.encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt:TE.encode("manga-key-v1"),iterations:100000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function seal(obj,key){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,TE.encode(JSON.stringify(obj))));const all=new Uint8Array(12+ct.length);all.set(iv);all.set(ct,12);return toB64(all)}
+async function unseal(str,key){const all=fromB64(String(str));return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:all.slice(0,12)},key,all.slice(12))))}
+const badId=id=>id==="__proto__"||id==="constructor"||id==="prototype"||id.length>30;
+async function joinRoom(pw){
+  roomHash=await roomOf(pw);roomKey=await keyOf(pw);
+  if(!store.shared[roomHash])store.shared[roomHash]={};
+  store.pws[myId]=pw;persist();renderTeam();
+}
+function leaveRoom(){roomHash=null;roomKey=null;delete store.pws[myId];persist();$("#status").textContent="共有をやめました（自分のデータはこの端末に残っています）";renderTeam()}
+function teamDocs(){
+  const d={},sh=store.shared[roomHash]||{};
+  for(const id of Object.keys(sh))d[id]=sh[id];
+  if(store.members[myId])d[myId]=store.members[myId];
+  return d;
+}
+function download(name,text){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+async function exportShare(){
+  clearTimeout(saveTimer);store.members[myId]={works:model.works,t:Date.now()};persist();
+  const d=teamDocs(),entries={};
+  for(const id of Object.keys(d))entries[id]={enc:await seal({works:worksOf(d[id])},roomKey),t:+d[id].t||0};
+  const t=new Date(),p=n=>String(n).padStart(2,"0");
+  download("manga-share-"+t.getFullYear()+p(t.getMonth()+1)+p(t.getDate())+"-"+myId.replace(/[^\w.-]/g,"_")+".json",JSON.stringify({app:"manga-progress",kind:"share",version:2,room:roomHash,entries},null,1));
+  $("#status").textContent="共有ファイルを書き出しました。仲間に渡し、同じパスワードで「共有ファイルを読み込む」を押してもらってください";
+}
+async function importShare(f){
+  let o;try{o=JSON.parse(await f.text())}catch(e){}
+  if(!o||o.kind!=="share"||!o.entries||typeof o.entries!=="object"){$("#status").textContent="共有ファイルではありません。「共有ファイルを書き出す」で作ったファイルを選んでください";return}
+  if(o.room!==roomHash){$("#status").textContent="このファイルは別の共有パスワードのものです。パスワードを確認してください";return}
+  const sh=store.shared[roomHash];let n=0;
+  for(const id of Object.keys(o.entries)){
+    if(badId(id)||id===myId)continue;
+    const e=o.entries[id]||{},cur=sh[id];
+    if(cur&&(+e.t||0)<=(+cur.t||0))continue;
+    try{const pl=await unseal(e.enc,roomKey);sh[id]={works:worksOf(pl),t:+e.t||0};n++}catch(err){}
+  }
+  persist();renderTeam();
+  $("#status").textContent=n?n+"人分の進捗を更新しました":"新しい進捗はありませんでした（すでに最新です）";
+}
+
 /* ---- storage ---- */
 const KEY="mangaProgress.v1";
 function loadStore(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==="object")store=o}}catch(e){}
-  if(!store.members||typeof store.members!=="object")store.members={};docs=store.members}
+  if(!store.members||typeof store.members!=="object")store.members={};
+  for(const k of ["shared","pws"])if(!store[k]||typeof store[k]!=="object")store[k]={};docs=store.members}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(store));return true}catch(e){return false}}
 function queueSave(){
   if(!myId)return;
@@ -181,11 +232,33 @@ function renderMine(){
 }
 
 /* ---- team view ---- */
+function renderGate(root){
+  root.replaceChildren();
+  const pw=h("input",{type:"password",className:"title",placeholder:"共有パスワード（仲間と同じもの）",autocomplete:"off"});
+  const msg=h("div",{className:"note"});
+  const go=()=>{if(!pw.value){pw.focus();return}
+    if(!(window.crypto&&crypto.subtle)){msg.textContent="このブラウザでは共有機能を使えません（https または file で開いてください）";return}
+    msg.textContent="確認中…";joinRoom(pw.value).catch(()=>{msg.textContent="参加できませんでした。もう一度お試しください"})};
+  pw.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+  root.append(h("div",{className:"card"},h("b",{},"🔑 共有パスワードを入力"),
+    h("p",{className:"note"},"仲間と同じパスワードを入力すると、同じパスワードの人の進捗がここに表示されます。共有は「共有ファイル」の受け渡しで行い、中身はパスワードで暗号化されます。"),
+    pw,h("button",{className:"btn pri",on:{click:go}},"参加する"),msg));
+}
+function teamBar(n){
+  const box=h("div");
+  box.append(h("div",{className:"bar2"},h("span",{},"🔑 共有中（"+n+"人）"),h("span",{className:"sp"}),
+    h("button",{className:"btn pri",on:{click:()=>exportShare().catch(()=>{$("#status").textContent="書き出せませんでした"})}},"共有ファイルを書き出す"),
+    h("button",{className:"btn",on:{click:()=>$("#sfile").click()}},"共有ファイルを読み込む"),
+    h("button",{className:"btn",on:{click:leaveRoom}},"共有をやめる")));
+  box.append(h("p",{className:"note"},"自分の進捗を更新したら「書き出す」で共有ファイルを作って仲間に渡し、仲間のファイルは「読み込む」で取り込みます。ファイルはLINEやメール、クラウドなどで受け渡せます。パスワードが違うと読み込めません。"));
+  return box;
+}
 function renderTeam(){
   const root=$("#team");
-  const ids=Object.keys(docs);
+  if(!roomHash){renderGate(root);return}
+  const docs=teamDocs(),ids=Object.keys(docs);
   for(const id of ids)names[id]=id;
-  root.replaceChildren();
+  root.replaceChildren(teamBar(ids.length));
   if(!ids.length){root.append(h("p",{className:"note"},"まだ誰も進捗を入力していません。"));return}
   ids.sort((a,b)=>(a===myId?-1:b===myId?1:0)||((docs[b].t||0)-(docs[a].t||0)));
   for(const id of ids){
@@ -213,17 +286,19 @@ function login(id){
   if(!m)store.members[id]={works:model.works,t:Date.now()};
   docs=store.members;persist();
   $("#who").textContent=id;$("#login").hidden=true;$("#app").hidden=false;$("#status").textContent="";
+  roomHash=null;roomKey=null;
+  const pw=store.pws[id];if(pw&&window.crypto&&crypto.subtle)joinRoom(pw).catch(()=>{});
   tab(1);renderMine();
 }
 $("#go").onclick=()=>login($("#uid").value);
 $("#uid").onkeydown=e=>{if(e.key==="Enter")login(e.target.value)};
-$("#out").onclick=()=>{myId=null;$("#app").hidden=true;$("#login").hidden=false;$("#uid").value="";$("#uid").focus()};
+$("#out").onclick=()=>{roomHash=null;roomKey=null;myId=null;$("#app").hidden=true;$("#login").hidden=false;$("#uid").value="";$("#uid").focus()};
 $("#exp").onclick=()=>{
-  const blob=new Blob([JSON.stringify({app:"manga-progress",version:1,members:store.members},null,1)],{type:"application/json"});
+  const blob=new Blob([JSON.stringify({app:"manga-progress",version:1,members:store.members,shared:store.shared},null,1)],{type:"application/json"});
   const a=document.createElement("a"),d=new Date(),p=n=>String(n).padStart(2,"0");
   a.href=URL.createObjectURL(blob);a.download="manga-progress-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+".json";
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  $("#status").textContent="書き出しました。このファイルをメンバーに渡し、「データを読み込む」で取り込んでもらってください";
+  $("#status").textContent="バックアップを保存しました（仲間との共有は「みんなの進捗」タブの共有ファイルを使います）";
 };
 $("#imp").onclick=()=>$("#file").click();
 $("#file").onchange=async e=>{
@@ -231,6 +306,11 @@ $("#file").onchange=async e=>{
   try{
     const o=JSON.parse(await f.text()),src=o&&o.members&&typeof o.members==="object"?o.members:null;
     if(!src)throw 0;
+    if(o.shared&&typeof o.shared==="object")for(const r of Object.keys(o.shared)){
+      if(badId(r)||!o.shared[r]||typeof o.shared[r]!=="object")continue;
+      const mine=store.shared[r]=store.shared[r]||{};
+      for(const id of Object.keys(o.shared[r])){const v=o.shared[r][id];if(badId(id)||!v||!Array.isArray(v.works))continue;if(!mine[id]||(+v.t||0)>(+mine[id].t||0))mine[id]={works:worksOf(v),t:+v.t||0}}
+    }
     let n=0;
     for(const id of Object.keys(src)){
       if(id==="__proto__"||id.length>30)continue;
@@ -241,9 +321,10 @@ $("#file").onchange=async e=>{
     docs=store.members;persist();
     const m=store.members[myId];if(m){const ws=worksOf(m);if(ws.length){model={works:ws};curId=null}}
     renderMine();if(!$("#team").hidden)renderTeam();
-    $("#status").textContent=n+"人分のデータを読み込みました（新しい方を採用）";
+    $("#status").textContent="バックアップを復元しました（新しい方を採用）";
   }catch(err){$("#status").textContent="読み込めませんでした。このアプリで書き出したJSONファイルを選んでください"}
 };
+$("#sfile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f&&roomHash)importShare(f)};
 loadStore();
 if(store.last)$("#uid").value=store.last;
 </script>
