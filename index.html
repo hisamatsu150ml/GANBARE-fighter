@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>漫画原稿 進捗管理</title>
+<style>
+:root{--bg:#faf8f5;--card:#fff;--tx:#2b2622;--sub:#7a716a;--line:#e6e0d9;--ac:#d9582b;--bar:#ece6df;--ok:#2f9e6b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a18;--card:#282421;--tx:#f0ebe6;--sub:#a59b93;--line:#3a3430;--ac:#f07a4d;--bar:#3a3430;--ok:#4cc58c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1a18;--card:#282421;--tx:#f0ebe6;--sub:#a59b93;--line:#3a3430;--ac:#f07a4d;--bar:#3a3430;--ok:#4cc58c;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 "Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1;padding:9px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;cursor:pointer}
+.tabs button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.head b{font-size:16px}.pct{font-weight:700;color:var(--ac);font-variant-numeric:tabular-nums}
+.bar{height:10px;background:var(--bar);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:6px;transition:width .25s}
+.bar i.full{background:var(--ok)}
+.item{display:grid;grid-template-columns:1fr 130px 44px 28px;gap:8px;align-items:center;margin-top:8px}
+.item input[type=text]{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.item input[type=range]{width:100%;accent-color:var(--ac)}
+.item .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+.x,.add{border:none;background:none;color:var(--sub);cursor:pointer;font:inherit}
+.add{margin-top:8px;color:var(--ac);padding:2px 0}
+.title{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 16px;margin-top:10px}
+.mini .l{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+.me{font-size:11px;background:var(--ac);color:#fff;border-radius:8px;padding:1px 7px;margin-left:6px}
+.note{color:var(--sub);font-size:13px}
+.row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.row .nm{flex:1;min-width:110px}
+.row input[type=text]{flex:1;min-width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.num{width:72px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;text-align:right}
+.step{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
+.card.off{opacity:.6}.hg{display:flex;gap:12px;align-items:baseline;margin-left:auto;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{padding:6px 12px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:16px;font:inherit;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips button.on{border-color:var(--ac);color:var(--ac);font-weight:700}
+.due{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.due input{padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
+.cd{font-weight:700;font-variant-numeric:tabular-nums;color:var(--sub)}
+.cd.soon{color:var(--ac)}.cd.over{color:#d33}
+.work{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.del{color:#d33;margin-left:auto}
+@media(max-width:520px){.item{grid-template-columns:1fr 90px 40px 24px}}
+[hidden]{display:none!important}
+.login{max-width:420px;margin:40px auto}
+.login input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;margin:8px 0}
+.btn{padding:8px 14px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;cursor:pointer}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
+.bar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.bar2 .sp{flex:1}
+</style>
+</head>
+<body>
+<main>
+<h1>📖 漫画原稿 進捗管理</h1>
+<div id="login" class="card login">
+  <b>ログイン</b>
+  <p class="note">あなたのID（名前）を入力してください。データはこの端末のブラウザ内に保存されます。</p>
+  <input id="uid" type="text" maxlength="30" placeholder="ID（例：tanaka）">
+  <button id="go" class="btn pri">ログイン</button>
+</div>
+<div id="app" hidden>
+  <div class="bar2"><span>ID：<b id="who"></b></span><span class="sp"></span>
+    <button id="exp" class="btn">データを書き出す</button>
+    <button id="imp" class="btn">データを読み込む</button>
+    <button id="out" class="btn">ログアウト</button>
+    <input id="file" type="file" accept=".json,application/json" hidden></div>
+  <div class="tabs"><button id="t1" class="on">自分の進捗</button><button id="t2">みんなの進捗</button></div>
+  <div id="status" class="note"></div>
+  <section id="mine"></section>
+  <section id="team" hidden></section>
+</div>
+</main>
+<script>
+const STAGES=[["plot","プロット"],["name","ネーム"],["draft","下書き"],["art","作画"],["tone","トーン"],["etc","その他"]];
+const $=s=>document.querySelector(s);
+function h(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){if(k==="on")for(const ev in props.on)e.addEventListener(ev,props.on[ev]);else if(k in e)e[k]=props[k];else e.setAttribute(k,props[k])}for(const c of kids)if(c!=null)e.append(c);return e}
+const itemPct=it=>it.total>0?Math.min(100,(+it.done||0)/it.total*100):0;
+const pctOf=items=>items&&items.length?Math.round(items.reduce((a,b)=>a+itemPct(b),0)/items.length):0;
+const allPct=w=>{const a=STAGES.filter(([k])=>!(w.off&&w.off[k])).map(([k])=>pctOf(w.stages[k]));return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0};
+const bar=p=>h("div",{className:"bar"},h("i",{className:p>=100?"full":"",style:"width:"+p+"%"}));
+const emptyStages=()=>Object.fromEntries(STAGES.map(([k])=>[k,[]]));
+const newWork=()=>({id:"w"+Date.now().toString(36),title:"",due:null,off:{},stages:emptyStages()});
+const toLocal=ts=>{const d=new Date(ts-new Date(ts).getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};
+function paint(el,ts){
+  el.dataset.due=ts||"";
+  if(!ts){el.textContent="締切未設定";el.className="cd";return}
+  const diff=ts-Date.now(),a=Math.abs(diff),d=Math.floor(a/864e5),hr=Math.floor(a%864e5/36e5),m=Math.floor(a%36e5/6e4);
+  if(diff<0){el.textContent="⚠ 締切超過（"+d+"日"+hr+"時間"+m+"分経過）";el.className="cd over"}
+  else{el.textContent="⏰ 締切まであと "+d+"日"+hr+"時間"+m+"分";el.className="cd"+(diff<3*864e5?" soon":"")}
+}
+setInterval(()=>document.querySelectorAll(".cd").forEach(e=>paint(e,+e.dataset.due||null)),20000);
+
+let myId=null,store={members:{}},model={works:[newWork()]},curId=null,docs={},names={},saveTimer=null;
+
+/* ---- tabs ---- */
+function tab(n){$("#t1").className=n==1?"on":"";$("#t2").className=n==2?"on":"";$("#mine").hidden=n!=1;$("#team").hidden=n!=2;if(n==2)renderTeam()}
+$("#t1").onclick=()=>tab(1);$("#t2").onclick=()=>tab(2);
+
+/* ---- storage ---- */
+const KEY="mangaProgress.v1";
+function loadStore(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==="object")store=o}}catch(e){}
+  if(!store.members||typeof store.members!=="object")store.members={};docs=store.members}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(store));return true}catch(e){return false}}
+function queueSave(){
+  if(!myId)return;
+  clearTimeout(saveTimer);$("#status").textContent="保存中…";
+  saveTimer=setTimeout(()=>{
+    store.members[myId]={works:model.works,t:Date.now()};docs=store.members;
+    $("#status").textContent=persist()?"保存しました（この端末のブラウザ内）":"保存できませんでした。「データを書き出す」でバックアップしてください";
+  },300);
+}
+const normSt=st=>{const o=emptyStages();for(const [k] of STAGES)o[k]=((st||{})[k]||[]).map(it=>it.total==null?{n:String(it.n||""),total:100,done:+it.p||0}:{n:String(it.n||""),total:+it.total||0,done:+it.done||0});return o};
+const worksOf=d=>Array.isArray(d.works)?d.works.map(w=>({id:String(w.id||"w"+Math.random().toString(36).slice(2)),title:String(w.title||""),due:+w.due||null,off:(w.off&&typeof w.off==="object")?w.off:{},stages:normSt(w.stages)})):[];
+
+/* ---- my editor ---- */
+const refs={};
+function refreshStage(k,w){const p=pctOf(w.stages[k]),r=refs[k];r.pct.textContent=p+"%";r.bar.replaceChildren(...bar(p).childNodes);const t=allPct(w);refs.all.pct.textContent=t+"%";refs.all.bar.replaceChildren(...bar(t).childNodes)}
+let delArm=false;
+function renderMine(){
+  const root=$("#mine");root.replaceChildren();
+  if(!model.works.find(x=>x.id===curId))curId=model.works[0].id;
+  const w=model.works.find(x=>x.id===curId);
+  const chips=h("div",{className:"chips"});
+  model.works.forEach(x=>chips.append(h("button",{className:x.id===curId?"on":"",on:{click:()=>{curId=x.id;delArm=false;renderMine()}}},x.title||"（無題）")));
+  chips.append(h("button",{on:{click:()=>{const n=newWork();model.works.push(n);curId=n.id;renderMine();queueSave()}}},"＋ 作品を追加"));
+  root.append(chips);
+  root.append(h("input",{className:"title",type:"text",placeholder:"作品名・話数（例：第3話）",value:w.title,on:{input:e=>{w.title=e.target.value;chips.querySelector(".on").textContent=w.title||"（無題）";queueSave()}}}));
+  const cd=h("span",{className:"cd"});paint(cd,w.due);
+  const del=h("button",{className:"x del",on:{click:()=>{
+    if(!delArm){delArm=true;del.textContent="本当に削除しますか？もう一度押すと削除";setTimeout(()=>{delArm=false;del.textContent="この作品を削除"},3000);return}
+    delArm=false;model.works=model.works.filter(x=>x.id!==w.id);if(!model.works.length)model.works.push(newWork());curId=model.works[0].id;renderMine();queueSave()}}},"この作品を削除");
+  root.append(h("div",{className:"due"},h("span",{className:"note"},"締切日時"),
+    h("input",{type:"datetime-local",value:w.due?toLocal(w.due):"",on:{change:e=>{w.due=e.target.value?new Date(e.target.value).getTime():null;paint(cd,w.due);queueSave()}}}),cd,del));
+  const ap=h("span",{className:"pct"},allPct(w)+"%"),ab=h("div",{},bar(allPct(w)));refs.all={pct:ap,bar:ab};
+  root.append(h("div",{className:"card"},h("div",{className:"head"},h("b",{},"作品全体"),ap),ab));
+  for(const [k,label] of STAGES){
+    const offBtn=h("button",{className:"x",on:{click:()=>{w.off[k]=!w.off[k];renderMine();queueSave()}}},w.off[k]?"作業ありに戻す":"作業なし");
+    if(w.off[k]){root.append(h("div",{className:"card off"},h("div",{className:"head"},h("b",{},label),h("span",{className:"hg"},h("span",{className:"note"},"作業なし（全体に含めません）"),offBtn))));continue}
+    let detail=!w.stages[k].length;
+    const pct=h("span",{className:"pct"},pctOf(w.stages[k])+"%"),b=h("div",{},bar(pctOf(w.stages[k]))),list=h("div");
+    refs[k]={pct,bar:b};
+    const dBtn=h("button",{className:"x",on:{click:()=>{detail=!detail;draw()}}});
+    const draw=()=>{
+      dBtn.textContent=detail?"✔ 設定を閉じる":"⚙ 詳細設定";
+      list.replaceChildren();
+      if(!w.stages[k].length)list.append(h("div",{className:"note"},"詳細設定で項目と全体数を入力してください（例：ページ数 20）"));
+      w.stages[k].forEach((it,i)=>{
+        const pv=h("span",{className:"v"},Math.round(itemPct(it))+"%");
+        const upd=()=>{pv.textContent=Math.round(itemPct(it))+"%";refreshStage(k,w);queueSave()};
+        if(detail){
+          list.append(h("div",{className:"row"},
+            h("input",{type:"text",value:it.n,placeholder:"項目名（例：ページ数、コマ数、表紙）",on:{input:e=>{it.n=e.target.value;queueSave()}}}),
+            h("span",{className:"note"},"全体数"),
+            h("input",{type:"number",className:"num",min:0,step:1,value:it.total,on:{input:e=>{it.total=Math.max(0,Math.floor(+e.target.value||0));if(it.done>it.total)it.done=it.total;upd()}}}),
+            h("button",{className:"x",title:"削除",on:{click:()=>{w.stages[k].splice(i,1);draw();refreshStage(k,w);queueSave()}}},"✕")));
+        }else{
+          const dn=h("input",{type:"number",className:"num",min:0,max:it.total,step:1,value:it.done,on:{input:e=>{it.done=Math.min(it.total,Math.max(0,Math.floor(+e.target.value||0)));upd()},change:e=>{e.target.value=it.done}}});
+          const set=v=>{it.done=Math.min(it.total,Math.max(0,v));dn.value=it.done;upd()};
+          list.append(h("div",{className:"row"},
+            h("span",{className:"nm"},it.n||"（項目名なし）"),
+            h("button",{className:"step",on:{click:()=>set(it.done-1)}},"−"),dn,
+            h("button",{className:"step",on:{click:()=>set(it.done+1)}},"＋"),
+            h("span",{className:"note"},it.total>0?"/ "+it.total+" 完了":"全体数未設定"),pv));
+        }
+      });
+      if(detail)list.append(h("button",{className:"add",on:{click:()=>{w.stages[k].push({n:"",total:0,done:0});draw();queueSave()}}},"＋ 項目を追加"));
+    };
+    draw();
+    root.append(h("div",{className:"card"},h("div",{className:"head"},h("b",{},label),h("span",{className:"hg"},dBtn,offBtn,pct)),b,list));
+  }
+}
+
+/* ---- team view ---- */
+function renderTeam(){
+  const root=$("#team");
+  const ids=Object.keys(docs);
+  for(const id of ids)names[id]=id;
+  root.replaceChildren();
+  if(!ids.length){root.append(h("p",{className:"note"},"まだ誰も進捗を入力していません。"));return}
+  ids.sort((a,b)=>(a===myId?-1:b===myId?1:0)||((docs[b].t||0)-(docs[a].t||0)));
+  for(const id of ids){
+    const works=worksOf(docs[id]||{}).sort((a,b)=>(a.due||Infinity)-(b.due||Infinity));
+    const nm=h("b",{},names[id]||"メンバー");if(id===myId)nm.append(h("span",{className:"me"},"あなた"));
+    const card=h("div",{className:"card"},h("div",{className:"head"},nm));
+    if(!works.length)card.append(h("div",{className:"note"},"作品が未入力です"));
+    works.forEach((w,i)=>{
+      const tot=allPct(w),cd=h("div",{className:"cd"});paint(cd,w.due||null);
+      card.append(h("div",{className:i?"work":""},
+        h("div",{className:"head"},h("div",{},h("div",{},w.title||"（作品名未入力）"),cd),h("div",{className:"pct"},"全体 "+tot+"%")),
+        bar(tot),
+        h("div",{className:"grid"},...STAGES.map(([k,l])=>{if(w.off[k])return h("div",{className:"mini",style:"opacity:.5"},h("div",{className:"l"},h("span",{},l),h("span",{},"作業なし")),bar(0));const p=pctOf(w.stages[k]);return h("div",{className:"mini"},h("div",{className:"l"},h("span",{},l),h("span",{},p+"%")),bar(p))}))));
+    });
+    root.append(card);
+  }
+}
+
+/* ---- login / export / import ---- */
+function login(id){
+  id=id.trim();if(!id||id==="__proto__"){$("#uid").focus();return}
+  myId=id;store.last=id;
+  const m=store.members[id];const ws=m?worksOf(m):[];
+  model={works:ws.length?ws:[newWork()]};curId=null;
+  if(!m)store.members[id]={works:model.works,t:Date.now()};
+  docs=store.members;persist();
+  $("#who").textContent=id;$("#login").hidden=true;$("#app").hidden=false;$("#status").textContent="";
+  tab(1);renderMine();
+}
+$("#go").onclick=()=>login($("#uid").value);
+$("#uid").onkeydown=e=>{if(e.key==="Enter")login(e.target.value)};
+$("#out").onclick=()=>{myId=null;$("#app").hidden=true;$("#login").hidden=false;$("#uid").value="";$("#uid").focus()};
+$("#exp").onclick=()=>{
+  const blob=new Blob([JSON.stringify({app:"manga-progress",version:1,members:store.members},null,1)],{type:"application/json"});
+  const a=document.createElement("a"),d=new Date(),p=n=>String(n).padStart(2,"0");
+  a.href=URL.createObjectURL(blob);a.download="manga-progress-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+".json";
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  $("#status").textContent="書き出しました。このファイルをメンバーに渡し、「データを読み込む」で取り込んでもらってください";
+};
+$("#imp").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const o=JSON.parse(await f.text()),src=o&&o.members&&typeof o.members==="object"?o.members:null;
+    if(!src)throw 0;
+    let n=0;
+    for(const id of Object.keys(src)){
+      if(id==="__proto__"||id.length>30)continue;
+      const d=src[id];if(!d||!Array.isArray(d.works))continue;
+      const cur=store.members[id];
+      if(!cur||(+d.t||0)>(+cur.t||0)){store.members[id]={works:worksOf(d),t:+d.t||Date.now()};n++}
+    }
+    docs=store.members;persist();
+    const m=store.members[myId];if(m){const ws=worksOf(m);if(ws.length){model={works:ws};curId=null}}
+    renderMine();if(!$("#team").hidden)renderTeam();
+    $("#status").textContent=n+"人分のデータを読み込みました（新しい方を採用）";
+  }catch(err){$("#status").textContent="読み込めませんでした。このアプリで書き出したJSONファイルを選んでください"}
+};
+loadStore();
+if(store.last)$("#uid").value=store.last;
+</script>
+</body>
+</html>
