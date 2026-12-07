@@ -94,15 +94,11 @@ h1{font-size:20px;margin:4px 0 12px}
    Firebaseコンソール → プロジェクトの設定 → マイアプリ（Web） → firebaseConfig
    空のままだと「この端末だけで使うモード」になり、共有機能は使えません。
    ==================================================================== */
-const firebaseConfig = {
-  apiKey: "AIzaSyAnIPvd11eoXEnB-XKfLiAzs3FHKxL_MeQ",
-  authDomain: "ganbare-fighter.firebaseapp.com",
-  databaseURL: "https://ganbare-fighter-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "ganbare-fighter",
-  storageBucket: "ganbare-fighter.firebasestorage.app",
-  messagingSenderId: "352660078772",
-  appId: "1:352660078772:web:bcf63fe0aea39a5cdc17e1",
-  measurementId: "G-EPXZCBHFN2"
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyAnIPvd11eoXEnB-XKfLiAzs3FHKxL_MeQ",
+  authDomain:"ganbare-fighter.firebaseapp.com",
+  projectId:"ganbare-fighter",
+  appId:"1:352660078772:web:bcf63fe0aea39a5cdc17e1"
 };
 const FB_BASE="https://www.gstatic.com/firebasejs/10.14.1/";
 const EXPIRE_DAYS=90,EXPIRE_MS=EXPIRE_DAYS*864e5;
