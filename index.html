@@ -123,6 +123,9 @@ const FIREBASE_CONFIG={
   projectId:"ganbare-fighter",
   appId:"1:352660078772:web:bcf63fe0aea39a5cdc17e1"
 };
+/* App Check（不正アクセス対策）。reCAPTCHA Enterprise の「サイトキー」を入れると有効になります。
+   空のままなら App Check は使いません（従来どおり動きます）。 */
+const APPCHECK_SITE_KEY="6Lf3hEEuAAAAAJ8z6NS7FOFZ8fMQtzXj40PEHyOl";
 const FB_BASE="https://www.gstatic.com/firebasejs/10.14.1/";
 const EXPIRE_DAYS=90,EXPIRE_MS=EXPIRE_DAYS*864e5;
 const MAX_WORKS=15; // 1人が登録できる作品数の上限
@@ -198,6 +201,14 @@ async function unseal(str,key){const all=fromB64(String(str));return JSON.parse(
 async function loadFB(){
   const [a,au,fs]=await Promise.all([import(FB_BASE+"firebase-app.js"),import(FB_BASE+"firebase-auth.js"),import(FB_BASE+"firebase-firestore.js")]);
   const app=a.initializeApp(FIREBASE_CONFIG);
+  if(APPCHECK_SITE_KEY){
+    try{
+      // 自分のパソコン(localhost)で試すときだけ、デバッグ用トークンを使う
+      if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))self.FIREBASE_APPCHECK_DEBUG_TOKEN=true;
+      const ac=await import(FB_BASE+"firebase-app-check.js");
+      ac.initializeAppCheck(app,{provider:new ac.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY),isTokenAutoRefreshEnabled:true});
+    }catch(e){console.warn("App Check を開始できませんでした",e)}
+  }
   FB={au,fs,auth:au.getAuth(app),db:fs.getFirestore(app)};
 }
 const ts=ms=>FB.fs.Timestamp.fromMillis(ms);
