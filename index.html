@@ -57,6 +57,21 @@ h1{font-size:20px;margin:4px 0 12px}
 .btn.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
 .bar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
 .bar2 .sp{flex:1}
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+#foot{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+#foot .btn{min-width:160px}
+#help{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px}
+#help .panel{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:14px;width:100%;max-width:720px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#help .ph{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#help .ph b{flex:1;font-size:17px}
+#help .pb{padding:4px 18px 18px;overflow:auto;-webkit-overflow-scrolling:touch}
+#help h3{margin:20px 0 6px;font-size:16px;color:var(--ac)}
+#help p,#help li{font-size:14px;line-height:1.7}
+#help ul,#help ol{margin:4px 0;padding-left:22px}
+#help table{border-collapse:collapse;width:100%;margin:6px 0;font-size:13px}
+#help th,#help td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+#help th{background:var(--bar)}
+#help .warn{border:1px solid var(--ac);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}
 .gsec{margin-bottom:18px}.gsec>.bar2{margin-bottom:6px}
 .exp{font-size:12px;color:var(--sub)}.exp.soon{color:var(--ac)}.exp.over{color:#d33;font-weight:700}
 .row2{display:flex;gap:8px;flex-wrap:wrap}
@@ -95,6 +110,7 @@ h1{font-size:20px;margin:4px 0 12px}
   <section id="team" hidden></section>
 </div>
 </main>
+<footer id="foot"><button id="helpbtn" class="btn" type="button" aria-haspopup="dialog">❓ 使い方</button></footer>
 <script>
 /* ====================================================================
    Firebase 設定（ここを自分のプロジェクトの値に書き換えます）
@@ -594,6 +610,54 @@ $("#file").onchange=async e=>{
     $("#notice").textContent="※ バックアップを復元しました（"+added+"件）"+(skipped?"。上限"+MAX_WORKS+"件のため、"+skipped+"件は読み込んでいません。不要な作品を削除してからもう一度お試しください。":"。");
   }catch(err){$("#status").textContent="読み込めませんでした。このアプリで保存したJSONファイルを選んでください"}
 };
+
+/* ---- 使い方 ---- */
+const HELP=[
+ ["p","漫画原稿の進捗を、工程ごとのパーセンテージで管理して、仲間と見せ合えるアプリです。"],
+ ["h","1. 登録とログイン"],
+ ["ol",["ID と パスワード を入力します。IDは半角英数字と _ . - の3〜20文字（大文字は小文字になります）、パスワードは6文字以上です。","はじめての方は「新規登録」、登録済みの方は「ログイン」を押します。","新規登録のときは、アカウントの種類を選びます。"]],
+ ["table",[["種類","内容"],["進捗を作る","作品を登録して進捗を入力します。仲間に共有することもできます。"],["閲覧のみ","自分では進捗を作らず、共有された進捗を見るだけです。"]]],
+ ["warn","パスワードを忘れても、再設定できません。IDとパスワードは忘れないように控えてください。"],
+ ["h","2. 「自分の進捗」タブ"],
+ ["ul",["「＋ 作品を追加」で作品を作ります。登録できる作品は1人15件までです。15件あるときは、古い作品の一覧が出るので、不要な作品を削除してから追加します（削除すると元に戻せません）。","作品名（例：第3話）と、締切日時を入れます。締切までの「あと○日○時間○分」が表示されます（3日以内はオレンジ、超過は赤）。","工程ごとの「⚙ 詳細設定」で、項目名と全体数を入力します（例：ページ数 20）。設定を閉じたら、項目ごとの完了数を、数字か「−」「＋」で入力します。","項目の％は 完了数 ÷ 全体数、工程の％はその工程の項目の％の平均です。「作品全体」は、作業なし以外の工程の％の平均です。","必要のない工程は、「作業なし」を押すと、全体の計算から外れます（「作業ありに戻す」で元に戻せます）。","「バックアップ保存」で自分の作品をファイルに保存でき、「バックアップ復元」で読み込めます。"]],
+ ["h","3. 「みんなの進捗」タブ（共有）"],
+ ["ul",["仲間と同じ共有パスワードを入力して「参加する」を押すと、同じパスワードの人同士の進捗が見えます。グループ名は自分用のメモです。","パスワードが違うグループを、5つまで追加できます。「このグループから抜ける」は、2回押すと実行されます。","作品ごとに、見せるグループを選べます。「自分の進捗」タブの「この作品の共有先」で、見せたいグループにチェックを入れます。","新しく作った作品は、どのグループにも共有されません。見せたい作品だけ、チェックを入れてください。","共有される進捗は、共有パスワードで暗号化されます。共有パスワードは、長めにしてください。"]],
+ ["h","4. 閲覧専用アカウント"],
+ ["ul",["新規登録のときに「閲覧のみ」を選ぶと作れます。「みんなの進捗」タブだけが使えます。","共有パスワードを入力して、グループに参加すると、共有されている進捗を見られます。パスワードは、進捗を共有している人に教えてもらってください。","「進捗を作る側に切り替える」を2回押すと、進捗を作るアカウントになります（元には戻せません）。"]],
+ ["h","5. 自動削除のルール"],
+ ["ul",["作品は、最終更新から90日で自動的に削除されます。","作品名・締切・項目・全体数・完了数・「作業なし」を変更すると、その日から90日に延びます。共有先のチェックを変えるだけでは延びません。","画面の「🗑 最終更新から90日で自動削除（月/日・あと○日）」で、残りの日数を確認できます。残り14日以内はオレンジ、3日以内は赤になります。","残したい作品は、削除される前に「バックアップ保存」をしてください。"]],
+ ["h","6. 困ったとき"],
+ ["table",[["症状","確認すること"],["ログインできない","IDに大文字・全角・スペースが入っていないか。パスワードの再設定はできません。"],["「そのIDはすでに使われています」","別のIDで登録するか、すでに自分のIDなら「ログイン」を押します。"],["「保存に失敗しました」","通信状況を確認して、ページを再読み込みします。直らなければ管理者に連絡します。"],["仲間の進捗が出ない","共有パスワードが全く同じか（大文字・小文字・全角・半角・スペース）、仲間がその作品の共有先にチェックを入れているか、仲間が作品名などを入力したかを確認します。"],["別の端末で使いたい","同じIDとパスワードでログインします。共有グループは、端末ごとにもう一度参加します。"]]]
+];
+function helpBody(){
+  const out=[];
+  if(!CLOUD)out.push(h("div",{className:"warn"},"このページはFirebaseが未設定のため、この端末だけで使うモードです。パスワードでのログインや、仲間との共有は使えません。"));
+  for(const [t,c] of HELP){
+    if(t==="h")out.push(h("h3",{},c));
+    else if(t==="p")out.push(h("p",{},c));
+    else if(t==="warn")out.push(h("div",{className:"warn"},"⚠ "+c));
+    else if(t==="ul"||t==="ol")out.push(h(t,{},...c.map(x=>h("li",{},x))));
+    else if(t==="table")out.push(h("table",{},...c.map((r,i)=>h("tr",{},...r.map(x=>h(i?"td":"th",{},x))))));
+  }
+  return out;
+}
+let helpEl=null,helpFrom=null;
+function openHelp(){
+  if(helpEl)return;
+  helpFrom=document.activeElement;
+  const close=h("button",{className:"btn",type:"button",on:{click:closeHelp}},"✕ 閉じる");
+  const panel=h("div",{className:"panel",role:"dialog","aria-modal":"true","aria-label":"使い方"},
+    h("div",{className:"ph"},h("b",{},"❓ 使い方"),close),h("div",{className:"pb"},...helpBody()));
+  helpEl=h("div",{id:"help",on:{click:e=>{if(e.target===helpEl)closeHelp()}}},panel);
+  document.body.append(helpEl);document.body.style.overflow="hidden";close.focus();
+}
+function closeHelp(){
+  if(!helpEl)return;
+  helpEl.remove();helpEl=null;document.body.style.overflow="";
+  if(helpFrom&&helpFrom.focus)helpFrom.focus();
+}
+$("#helpbtn").onclick=openHelp;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeHelp()});
 
 /* ---- 起動 ---- */
 loadStore();
