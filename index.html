@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GANBARE-fighter</title>
 <style>
-:root{--bg:#faf8f5;--card:#fff;--tx:#2b2622;--sub:#7a716a;--line:#e6e0d9;--ac:#d9582b;--bar:#ece6df;--ok:#2f9e6b;--all:#2f6fd0;--allok:#e0a100;
+:root{--bg:#faf8f5;--card:#fff;--tx:#2b2622;--sub:#7a716a;--line:#e6e0d9;--ac:#d9582b;--bar:#ece6df;--ok:#2f9e6b;--all:#2f6fd0;--allok:#e0a100;--alltx:#a87000;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a18;--card:#282421;--tx:#f0ebe6;--sub:#a59b93;--line:#3a3430;--ac:#f07a4d;--bar:#3a3430;--ok:#4cc58c;--all:#6aa0f0;--allok:#f2c038;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1d1a18;--card:#282421;--tx:#f0ebe6;--sub:#a59b93;--line:#3a3430;--ac:#f07a4d;--bar:#3a3430;--ok:#4cc58c;--all:#6aa0f0;--allok:#f2c038;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a18;--card:#282421;--tx:#f0ebe6;--sub:#a59b93;--line:#3a3430;--ac:#f07a4d;--bar:#3a3430;--ok:#4cc58c;--all:#6aa0f0;--allok:#f2c038;--alltx:#f2c038;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1a18;--card:#282421;--tx:#f0ebe6;--sub:#a59b93;--line:#3a3430;--ac:#f07a4d;--bar:#3a3430;--ok:#4cc58c;--all:#6aa0f0;--allok:#f2c038;--alltx:#f2c038;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 "Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
@@ -25,6 +25,7 @@ h1{font-size:20px;margin:4px 0 12px}
 .bar i.full{background:var(--ok)}
 .bar.all{height:14px;border-radius:8px}.bar.all i{background:var(--all);border-radius:8px}.bar.all i.full{background:var(--allok)}
 .pct.all{color:var(--all);font-size:18px}
+.cd.done{color:var(--alltx);font-weight:800}
 .item{display:grid;grid-template-columns:1fr 130px 44px 28px;gap:8px;align-items:center;margin-top:8px}
 .item input[type=text]{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
 .item input[type=range]{width:100%;accent-color:var(--ac)}
@@ -93,6 +94,10 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 .rcard .rl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:3px}
 .rcard .rs.off{color:#999}
 .rcard .ri{font-size:11px;color:#777;margin-top:2px;line-height:1.5}
+.rcard .rmsg{margin:12px 0 6px;padding:12px 14px;border-radius:10px;text-align:center;font-weight:800;font-size:16px;line-height:1.55}
+.rcard .rmsg.ok{background:#fff6dc;border:2px solid #e0a100;color:#7a5600}
+.rcard .rmsg.late{background:#fff0e8;border:2px solid #d9582b;color:#8a2f0e}
+.rcard .rmeta .late{color:#c2410c;font-weight:700}.rcard .rmeta .early{color:#2f7d4f;font-weight:700}
 .rcard .rfoot{margin-top:14px;text-align:center;font-size:11px;color:#999}
 @media print{
   body>*:not(#result){display:none!important}
@@ -190,14 +195,15 @@ const isBlank=w=>!w.title&&!w.due&&STAGES.every(([k])=>!w.stages[k].length);
 const lastTs=w=>w.updated||w.created;
 const alive=w=>lastTs(w)+EXPIRE_MS>Date.now();
 const toLocal=ts=>{const d=new Date(ts-new Date(ts).getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};
-function paint(el,ts){
-  el.dataset.due=ts||"";
+function paint(el,ts,done){
+  el.dataset.due=ts||"";el.dataset.done=done?"1":"";
+  if(done){el.textContent="👑 完成";el.className="cd done";return}
   if(!ts){el.textContent="締切未設定";el.className="cd";return}
   const diff=ts-Date.now(),a=Math.abs(diff),d=Math.floor(a/864e5),hr=Math.floor(a%864e5/36e5),m=Math.floor(a%36e5/6e4);
   if(diff<0){el.textContent="⚠ 締切超過（"+d+"日"+hr+"時間"+m+"分経過）";el.className="cd over"}
   else{el.textContent="⏰ 締切まであと "+d+"日"+hr+"時間"+m+"分";el.className="cd"+(diff<3*864e5?" soon":"")}
 }
-setInterval(()=>document.querySelectorAll(".cd").forEach(e=>paint(e,+e.dataset.due||null)),20000);
+setInterval(()=>document.querySelectorAll(".cd").forEach(e=>paint(e,+e.dataset.due||null,e.dataset.done==="1")),20000);
 function expInfo(w){
   const left=lastTs(w)+EXPIRE_MS-Date.now(),d=Math.max(0,Math.ceil(left/864e5)),dt=new Date(lastTs(w)+EXPIRE_MS);
   return {text:"🗑 最終更新から"+EXPIRE_DAYS+"日で自動削除（"+(dt.getMonth()+1)+"/"+dt.getDate()+"・あと"+d+"日）",cls:d<=3?"exp over":d<=14?"exp soon":"exp"};
@@ -205,7 +211,7 @@ function expInfo(w){
 
 /* ---- データ整形 ---- */
 const normSt=st=>{const o=emptyStages();for(const [k] of STAGES)o[k]=((st||{})[k]||[]).map(it=>it.total==null?{n:String(it.n||""),total:100,done:+it.p||0}:{n:String(it.n||""),total:+it.total||0,done:+it.done||0});return o};
-const normWork=w=>{const c=+w.created||Date.now();return {id:(String(w.id||"").replace(/[^\w-]/g,"").slice(0,40))||newId(),title:String(w.title||""),due:+w.due||null,off:(w.off&&typeof w.off==="object")?w.off:{},stages:normSt(w.stages),created:c,updated:Math.max(c,+w.updated||c),shared:Array.isArray(w.shared)?w.shared.filter(x=>typeof x==="string").slice(0,20):undefined}};
+const normWork=w=>{const c=+w.created||Date.now();return {id:(String(w.id||"").replace(/[^\w-]/g,"").slice(0,40))||newId(),title:String(w.title||""),due:+w.due||null,off:(w.off&&typeof w.off==="object")?w.off:{},stages:normSt(w.stages),created:c,updated:Math.max(c,+w.updated||c),shared:Array.isArray(w.shared)?w.shared.filter(x=>typeof x==="string").slice(0,20):undefined,doneAt:+w.doneAt>0?+w.doneAt:null}};
 const worksOf=d=>Array.isArray(d&&d.works)?d.works.map(normWork):[];
 
 /* ---- 状態 ---- */
@@ -213,13 +219,21 @@ let myId=null,uid=null,store={members:{},pws:{},names:{},migrated:{},groups:{},r
 let FB=null,cloudIds=new Set(),lastJson={};
 const groups=new Map(); // 共有グループ（キー：ルームID）
 let limitOpen=false,viewer=false,pendingRole=null;
-const touched={}; // 作品ごとの「前回保存時の内容」。内容が変わったら最終更新日を更新する
-function baselineOf(w){if(!(w.id in touched))touched[w.id]=contentJson(w)}
+const touched={},wasDone={}; // 作品ごとの「前回保存時の内容」。内容が変わったら最終更新日を更新する
+function baselineOf(w){if(!(w.id in touched)){touched[w.id]=contentJson(w);wasDone[w.id]=allPct(w)>=100}}
 function touchAll(){
   for(const w of model.works){
     const c=contentJson(w);
-    if(!(w.id in touched)){touched[w.id]=c;continue}
-    if(touched[w.id]!==c){w.updated=Date.now();touched[w.id]=c}
+    if(!(w.id in touched)){touched[w.id]=c;wasDone[w.id]=allPct(w)>=100;continue}
+    if(touched[w.id]!==c){
+      // 完成（作品全体100%）になった瞬間を記録する。100%を下回ったら解除する
+      const d100=allPct(w)>=100;
+      if(d100&&!wasDone[w.id])w.doneAt=Date.now();
+      else if(d100&&!w.doneAt)w.doneAt=lastTs(w); // 以前に完成していた旧データは、それまでの最終更新を完成時刻とみなす
+      else if(!d100)w.doneAt=null;
+      wasDone[w.id]=d100;
+      w.updated=Date.now();touched[w.id]=c;
+    }
   }
 }
 
@@ -258,7 +272,8 @@ async function loadFB(){
 const ts=ms=>FB.fs.Timestamp.fromMillis(ms);
 const wref=(...p)=>FB.fs.doc(FB.db,...p);
 const emailOf=id=>id+"@manga-progress.example.com";
-const workJson=w=>JSON.stringify([w.title,w.due,w.off,w.stages,Array.isArray(w.shared)?w.shared:null]);
+const workJson=w=>JSON.stringify([w.title,w.due,w.off,w.stages,Array.isArray(w.shared)?w.shared:null,w.doneAt||null]);
+const doneTs=w=>w.doneAt||lastTs(w);
 const contentJson=w=>JSON.stringify([w.title,w.due,w.off,w.stages]);
 
 async function cloudSave(){
@@ -268,7 +283,7 @@ async function cloudSave(){
     ids.add(w.id);
     const j=workJson(w);
     if(lastJson[w.id]!==j){
-      await setDoc(wref("users",uid,"works",w.id),{title:w.title,due:w.due||null,off:w.off,stages:w.stages,shared:Array.isArray(w.shared)?w.shared:null,createdAt:ts(w.created),updatedAt:ts(w.updated),expireAt:ts(w.updated+EXPIRE_MS),t:Date.now()});
+      await setDoc(wref("users",uid,"works",w.id),{title:w.title,due:w.due||null,off:w.off,stages:w.stages,shared:Array.isArray(w.shared)?w.shared:null,...(w.doneAt?{doneAt:w.doneAt}:{}),createdAt:ts(w.created),updatedAt:ts(w.updated),expireAt:ts(w.updated+EXPIRE_MS),t:Date.now()});
       lastJson[w.id]=j;
     }
   }
@@ -281,9 +296,9 @@ async function syncGroup(g,force){
   for(const w of model.works){
     if(!cloudIds.has(w.id)||!isShared(w,g.hash))continue;
     ids.add(w.id);
-    const j=contentJson(w)+"|"+nm;
+    const j=contentJson(w)+"|"+nm+"|"+(w.doneAt||"");
     if(!force&&g.json[w.id]===j&&g.ids.has(w.id))continue;
-    const enc=await seal({name:nm,w:{id:w.id,title:w.title,due:w.due||null,off:w.off,stages:w.stages,created:w.created,updated:w.updated}},g.key);
+    const enc=await seal({name:nm,w:{id:w.id,title:w.title,due:w.due||null,off:w.off,stages:w.stages,created:w.created,updated:w.updated,doneAt:w.doneAt||null}},g.key);
     await setDoc(wref("rooms",g.hash,"works",uid+"_"+w.id),{uid,enc,t:Date.now(),createdAt:ts(w.created),updatedAt:ts(w.updated),expireAt:ts(w.updated+EXPIRE_MS)});
     g.json[w.id]=j;
   }
@@ -387,13 +402,14 @@ function renderShare(){
   }
   box.append(c);
 }
+const fmtSpan=ms=>{const a=Math.max(0,ms),d=Math.floor(a/864e5),hr=Math.floor(a%864e5/36e5),mi=Math.floor(a%36e5/6e4);return d>0?d+"日"+hr+"時間":hr>0?hr+"時間"+mi+"分":mi+"分"};
 const fmtDate=ts=>{const d=new Date(ts);return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日"};
 const fmtDT=ts=>{const d=new Date(ts);return fmtDate(ts)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 function paintResult(rc,w){
   const on=allPct(w)>=100;
   if(rc.dataset.on===String(on))return;
   rc.dataset.on=String(on);rc.replaceChildren();
-  if(on)rc.append(h("div",{className:"doneb"},h("b",{},"🎉 全工程が完了しました！"),
+  if(on)rc.append(h("div",{className:"doneb"},h("b",{},"👑 完成！全工程が完了しました"),
     h("button",{className:"btn pri",type:"button",on:{click:()=>openResult(w)}},"🏆 リザルトを見る・PDFで保存")));
 }
 let resultEl=null;
@@ -407,6 +423,12 @@ function openResult(w){
     return h("div",{className:"rs"},h("div",{className:"rl"},h("span",{},l),h("b",{},p+"%")),
       h("div",{className:"rbar"},h("i",{style:"width:"+p+"%"})),its?h("div",{className:"ri"},its):null);
   });
+  const dn=doneTs(w);let tone="ok",msg,diffEl=null;
+  if(w.due){
+    const diff=w.due-dn;
+    if(diff>=0){msg="締切より"+fmtSpan(diff)+"はやく完成しました、お疲れ様でした🥂";diffEl=h("span",{className:"early"},"締切の"+fmtSpan(diff)+"前に完成")}
+    else{tone="late";msg="締切を"+fmtSpan(-diff)+"超過して完成しました。最後までやり遂げた、お疲れ様でした！";diffEl=h("span",{className:"late"},"締切超過："+fmtSpan(-diff))}
+  }else msg="完成おめでとうございます、お疲れ様でした🥂";
   const card=h("div",{className:"rcard"},
     h("div",{className:"rbrand"},"GANBARE-fighter"),
     h("div",{className:"rtrophy"},"🏆"),
@@ -415,7 +437,8 @@ function openResult(w){
     h("div",{className:"rwho"},"作者："+(dname()||"")),
     h("div",{className:"rall"},h("span",{},"作品全体"),h("span",{},allPct(w)+"%")),
     h("div",{className:"rbar big"},h("i",{style:"width:"+allPct(w)+"%"})),
-    h("div",{className:"rmeta"},w.due?h("span",{},"締切："+fmtDT(w.due)):null,h("span",{},"最終更新："+fmtDT(lastTs(w)))),
+    h("div",{className:"rmsg "+tone},msg),
+    h("div",{className:"rmeta"},w.due?h("span",{},"締切："+fmtDT(w.due)):null,h("span",{},"完成："+fmtDT(dn)),diffEl),
     ...rows,
     h("div",{className:"rfoot"},"発行日："+fmtDate(Date.now())));
   const doPrint=()=>{
@@ -432,7 +455,7 @@ function openResult(w){
   document.body.append(resultEl);resultEl.scrollTop=0;
 }
 const refs={};
-function refreshStage(k,w){const p=pctOf(w.stages[k]),r=refs[k];r.pct.textContent=p+"%";r.bar.replaceChildren(bar(p));const t=allPct(w);refs.all.pct.textContent=t+"%";refs.all.bar.replaceChildren(bar(t,1));if(refs.res)paintResult(refs.res,w)}
+function refreshStage(k,w){const p=pctOf(w.stages[k]),r=refs[k];r.pct.textContent=p+"%";r.bar.replaceChildren(bar(p));const t=allPct(w);refs.all.pct.textContent=t+"%";refs.all.bar.replaceChildren(bar(t,1));if(refs.cd)paint(refs.cd,w.due,t>=100);if(refs.res)paintResult(refs.res,w)}
 const fmtMD=ms=>{const d=new Date(ms);return (d.getMonth()+1)+"/"+d.getDate()};
 function limitPanel(){
   const box=h("div",{className:"card",style:"border-color:var(--ac)"});
@@ -468,12 +491,12 @@ function renderMine(){
   root.append(chips);
   if(limitOpen&&model.works.length>=MAX_WORKS)root.append(limitPanel());
   root.append(h("input",{className:"title",type:"text",placeholder:"作品名・話数（例：第3話）",value:w.title,on:{input:e=>{w.title=e.target.value;chips.querySelector(".on").textContent=w.title||"（無題）";queueSave()}}}));
-  const cd=h("span",{className:"cd"});paint(cd,w.due);
+  const cd=h("span",{className:"cd"});paint(cd,w.due,allPct(w)>=100);refs.cd=cd;
   const del=h("button",{className:"x del",on:{click:()=>{
     if(!delArm){delArm=true;del.textContent="本当に削除しますか？もう一度押すと削除";setTimeout(()=>{delArm=false;del.textContent="この作品を削除"},3000);return}
     delArm=false;model.works=model.works.filter(x=>x.id!==w.id);if(!model.works.length)model.works.push(newWork());curId=model.works[0].id;renderMine();queueSave()}}},"この作品を削除");
   root.append(h("div",{className:"due"},h("span",{className:"note"},"締切日時"),
-    h("input",{type:"datetime-local",value:w.due?toLocal(w.due):"",on:{change:e=>{w.due=e.target.value?new Date(e.target.value).getTime():null;paint(cd,w.due);queueSave()}}}),cd,del));
+    h("input",{type:"datetime-local",value:w.due?toLocal(w.due):"",on:{change:e=>{w.due=e.target.value?new Date(e.target.value).getTime():null;paint(cd,w.due,allPct(w)>=100);queueSave()}}}),cd,del));
   const ei=expInfo(w);root.append(h("div",{className:ei.cls+" expline",style:"margin:-4px 0 12px"},ei.text));
   root.append(h("div",{id:"sharebox"}));renderShare();
   const ap=h("span",{className:"pct all"},allPct(w)+"%"),ab=h("div",{},bar(allPct(w),1));refs.all={pct:ap,bar:ab};
@@ -554,10 +577,10 @@ function memberCard(m,emptyMsg,key){
       const tot=allPct(w);
       if(folded){
         body.append(h("div",{className:"sw"},
-          h("div",{className:"head"},h("div",{},w.title||"（作品名未入力）"),h("div",{className:"pct"},tot+"%")),bar(tot,1)));
+          h("div",{className:"head"},h("div",{},w.title||"（作品名未入力）"),h("div",{className:"pct"},(tot>=100?"👑 ":"")+tot+"%")),bar(tot,1)));
         return;
       }
-      const cd=h("div",{className:"cd"});paint(cd,w.due||null);
+      const cd=h("div",{className:"cd"});paint(cd,w.due||null,tot>=100);
       body.append(h("div",{className:i?"work":""},
         h("div",{className:"head"},h("div",{},h("div",{},w.title||"（作品名未入力）"),cd),h("div",{className:"pct"},"全体 "+tot+"%")),
         bar(tot),
@@ -739,7 +762,7 @@ const HELP=[
  ["table",[["種類","内容"],["進捗を作る","作品を登録して進捗を入力します。仲間に共有することもできます。"],["閲覧のみ","自分では進捗を作らず、共有された進捗を見るだけです。"]]],
  ["warn","パスワードを忘れても、再設定できません。IDとパスワードは忘れないように控えてください。"],
  ["h","2. 「自分の進捗」タブ"],
- ["ul",["「＋ 作品を追加」で作品を作ります。登録できる作品は1人15件までです。15件あるときは、古い作品の一覧が出るので、不要な作品を削除してから追加します（削除すると元に戻せません）。","作品名（例：第3話）と、締切日時を入れます。締切までの「あと○日○時間○分」が表示されます（3日以内はオレンジ、超過は赤）。","工程ごとの「⚙ 詳細設定」で、項目名と全体数を入力します（例：ページ数 20）。設定を閉じたら、項目ごとの完了数を、数字か「−」「＋」で入力します。","項目の％は 完了数 ÷ 全体数、工程の％はその工程の項目の％の平均です。「作品全体」は、作業なし以外の工程の％の平均です。","必要のない工程は、「作業なし」を押すと、全体の計算から外れます（「作業ありに戻す」で元に戻せます）。","「バックアップ保存」で自分の作品をファイルに保存でき、「バックアップ復元」で読み込めます。","作品を切り替えるボタンは、背景と反対の色（暗い背景なら白、明るい背景なら黒）で表示されます。いま開いている作品は、オレンジです。","作品全体が100%になると「🏆 リザルトを見る・PDFで保存」が出ます。リザルト画面で「PDFで保存（印刷）」を押し、プリンターの欄で「PDFに保存」を選ぶと、PDFにできます。"]],
+ ["ul",["「＋ 作品を追加」で作品を作ります。登録できる作品は1人15件までです。15件あるときは、古い作品の一覧が出るので、不要な作品を削除してから追加します（削除すると元に戻せません）。","作品名（例：第3話）と、締切日時を入れます。締切までの「あと○日○時間○分」が表示されます（3日以内はオレンジ、超過は赤）。","工程ごとの「⚙ 詳細設定」で、項目名と全体数を入力します（例：ページ数 20）。設定を閉じたら、項目ごとの完了数を、数字か「−」「＋」で入力します。","項目の％は 完了数 ÷ 全体数、工程の％はその工程の項目の％の平均です。「作品全体」は、作業なし以外の工程の％の平均です。","必要のない工程は、「作業なし」を押すと、全体の計算から外れます（「作業ありに戻す」で元に戻せます）。","「バックアップ保存」で自分の作品をファイルに保存でき、「バックアップ復元」で読み込めます。","作品を切り替えるボタンは、背景と反対の色（暗い背景なら白、明るい背景なら黒）で表示されます。いま開いている作品は、オレンジです。","作品全体が100%になると、締切のカウントダウンが止まって「👑 完成」に変わり、「🏆 リザルトを見る・PDFで保存」が出ます。リザルトには、締切より何日何時間はやく完成したか（超過した場合は、超過した時間）が残ります。リザルト画面で「PDFで保存（印刷）」を押し、プリンターの欄で「PDFに保存」を選ぶと、PDFにできます。"]],
  ["h","3. 「みんなの進捗」タブ（共有）"],
  ["ul",["仲間と同じ共有パスワードを入力して「参加する」を押すと、同じパスワードの人同士の進捗が見えます。グループ名は自分用のメモです。","パスワードが違うグループを、5つまで追加できます。「このグループから抜ける」は、2回押すと実行されます。","作品ごとに、見せるグループを選べます。「自分の進捗」タブの「この作品の共有先」で、見せたいグループにチェックを入れます。","新しく作った作品は、どのグループにも共有されません。見せたい作品だけ、チェックを入れてください。","共有される進捗は、共有パスワードで暗号化されます。共有パスワードは、長めにしてください。","ユーザー名は、各ボックスの上の黒い（暗い表示では白い）帯に大きく出ます。帯の右の「▲」を押すと縮み、作品名と全体のゲージだけの簡易表示になります。「▼」を押すと、工程別の進捗が出ます。縮めた状態は、この端末に記憶されます。"]],
  ["h","4. 閲覧専用アカウント"],
