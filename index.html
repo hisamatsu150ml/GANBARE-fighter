@@ -164,7 +164,17 @@ b,strong,.head b{font-weight:800}
 .row .nm{flex-basis:100%;font-weight:800}
 .row .v{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
 .step{width:44px;height:44px;font-size:20px;font-weight:800;border:2px solid var(--tx);background:var(--card);color:var(--tx);border-radius:50%;box-shadow:2px 2px 0 var(--tx)}
-.step:last-of-type{background:var(--ac);color:var(--ontx)}
+.step:last-of-type,.step.plus{background:var(--ac);color:var(--ontx)}
+/* 完了数の入力：カードの真ん中に「− 数字 / 全体数 ＋」を並べる */
+.row.cnt{display:grid;grid-template-columns:1fr auto;align-items:center}
+.row.cnt .nm{flex-basis:auto}
+.row.cnt .ctr{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:14px;padding:2px 0 4px}
+.row.cnt .cv{display:flex;align-items:baseline;gap:6px;width:160px;justify-content:center}
+.row.cnt .num{width:62px;font-size:28px;padding:0;text-align:right}
+.row.cnt .of{display:flex;align-items:baseline;gap:4px;white-space:nowrap;min-width:82px}
+.row.cnt .num{-moz-appearance:textfield;appearance:textfield}.row.cnt .num::-webkit-inner-spin-button,.row.cnt .num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.row.cnt .of b{font-size:20px;font-weight:800;color:var(--tx)}
+.row.cnt .of small{font-size:13px;font-weight:800;color:var(--sub)}
 /* Windowsで丸ゴシックの輪郭がガタガタになるのを防ぐ（ごくわずかに回転させて、なめらかに描かせる） */
 p,li,td,th,label,h3,b,.head>*,.mini .l,.rwork,.note,.pct,.cd,.exp,.nm,.v,.mn,.mc,.me,button,input,a.btn,#who{transform:rotate(.03deg)}
 .step:active,.btn:active{transform:translate(2px,2px) rotate(.03deg);box-shadow:none}
@@ -689,11 +699,12 @@ function renderMine(){
         }else{
           const dn=h("input",{type:"number",inputMode:"numeric",className:"num",min:0,max:it.total,step:1,value:it.done,on:{input:e=>{it.done=Math.min(it.total,Math.max(0,Math.floor(+e.target.value||0)));upd()},change:e=>{e.target.value=it.done}}});
           const set=v=>{it.done=Math.min(it.total,Math.max(0,v));dn.value=it.done;upd()};
-          list.append(h("div",{className:"row"},
-            h("span",{className:"nm"},it.n||"（項目名なし）"),
-            h("button",{className:"step",on:{click:()=>set(it.done-1)}},"−"),dn,
-            h("button",{className:"step",on:{click:()=>set(it.done+1)}},"＋"),
-            h("span",{className:"note"},it.total>0?"/ "+it.total+" 完了":"全体数未設定"),pv));
+          list.append(h("div",{className:"row cnt"},
+            h("span",{className:"nm"},it.n||"（項目名なし）"),pv,
+            h("div",{className:"ctr"},
+              h("button",{className:"step",on:{click:()=>set(it.done-1)}},"−"),
+              h("div",{className:"cv"},dn,it.total>0?h("span",{className:"of"},h("b",{},"/ "+it.total),h("small",{},"完了")):h("span",{className:"of"},h("small",{},"全体数未設定"))),
+              h("button",{className:"step plus",on:{click:()=>set(it.done+1)}},"＋"))));
         }
       });
       if(detail)list.append(h("button",{className:"add",on:{click:()=>{w.stages[k].push({n:"",total:0,done:0});draw();queueSave()}}},"＋ 項目を追加"));
