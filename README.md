@@ -235,6 +235,7 @@ ID に、大文字・全角文字・スペースが入っていないか確認�
 | ファイル | 役割 |
 |---|---|
 | `index.html` | アプリ本体（これを GitHub Pages に置きます） |
+| `og-image.png` | SNSにアプリのURLを貼ったときに出る紹介画像（1200×630。`index.html` と同じ場所に置きます） |
 | `logo.svg` | 画面上部のロゴ画像（`index.html` と同じ場所に置きます。ないとロゴだけ表示されません） |
 | `howto.html` | 画像つきの「How to」ページ（`index.html` と同じ場所に置きます） |
 | `howto-img/`（フォルダごと） | How to ページの画像14枚（WebP）。`howto.html` と同じ階層に、フォルダごと置きます |
