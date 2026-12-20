@@ -275,6 +275,7 @@ select.unset{border-color:var(--ac);color:var(--ac);font-weight:800}
 
 /* 小さい文字は太すぎるとつぶれて読みにくいので、少し細く（700） */
 label.f,.badge,.help .hn,.help .hc,.tip,.kv dt,.hpath,.dsub,.hp,.wtag,.dline,.evcard .eed,.cal .wh,.dc .hn,.dc .lm,.ch,.nt,.hchip,.jb,.jdue span,.srow .lab,.pill,.btn.sm,.seg button,.note b,.legend,.jw,.dtabs button,.nt b,.nt .ep,.nt.due,.status,small.note{font-weight:700}
+.dfoot{margin-top:12px;padding-top:10px;border-top:2px dashed rgba(0,0,0,.15);display:flex;justify-content:center}
 </style>
 </head>
 <body>
@@ -350,7 +351,8 @@ function openHelp(){
         ol(N(1,"空いている日を押して「⏩ 前倒し」タブを開きます。"),N(2,"前倒しで入れられる作業が出ます。選ぶと、その日から入ります。")),
         im("cal_h_compact.webp","あとの予定を詰めなおす"),
         ol(N(1,"その作品の、あとの工程だけを詰めなおします。"),N(2,"あとの全原稿を、いちばん早い空きに合わせて詰めなおします。"),N(3,"ほかは動かしません。")),
-        ul("📌固定した工程、〆切・配信日は動きません。")),
+        ul("📌固定した工程、〆切・配信日は動きません。"),
+        h("p",{},"🔄 この日以降を組み直す：どの日を押しても、画面の下にあります。その日より後の予定を、〆切に間に合うように自動で並べ直します（工程の順番は入れ替わりません。手で動かした付箋は自動に戻ります。📌固定も外すかは選べます）。")),
       item("休みと予定",im("cal_h_event.webp","休み・予定の登録"),
         h("p",{},"日付を押すと、その日の画面が開きます。「この日」タブには、その日の休み・予定と作業が出ます（予定は押すと直せます。作業はそこから「✓ 完了」もできます）。"),
         ol(N(1,"「＋ 登録」タブを開きます。"),N(2,"何日も続くときは「〜 おわりの日」を押します（パソコンはカレンダーをドラッグでも選べます）。"),N(3,"終日・午前・午後を選びます。"),N(4,"完全に休み／軽い作業だけできる／予定だけ（作業はふつう）から選びます。")),
@@ -1046,7 +1048,26 @@ function openDay(d,d2){d2=d2==null?d:d2;let m;const close=()=>{m.remove();render
   const body=h("div",{class:"dbody"}),tabs=h("div",{class:"dtabs",role:"tablist"});let cur=n?"day":canGap?"gap":"add";
   const T=[["day","この日（"+n+"）"],["add","＋ 登録"],canGap?["gap","⏩ 前倒し"]:null].filter(Boolean);
   const draw=()=>{tabs.replaceChildren(...T.map(([k,t])=>h("button",{type:"button",role:"tab","aria-selected":String(cur===k),class:cur===k?"on":"",on:{click:()=>{cur=k;draw()}}},t)));body.replaceChildren(...[panes[cur]()].flat(9).filter(Boolean))};draw();
-  m=modal(head,tabs,body)}
+  const foot=h("div",{class:"dfoot"},h("button",{class:"btn",on:{click:()=>{m.remove();askReplan(d)}}},"🔄 この日以降を組み直す"));
+  m=modal(head,tabs,body,foot)}
+// この日以降の予定を、〆切に間に合うように組み直す：この日以降の✋（手で動かした日にち）を自動に戻して、全原稿を組み直す。
+// 工程の順番は自動配置のルール（before1）で守られる。📌固定はえらんだときだけ外す。完了した工程・〆切・配信日は動かさない
+function askReplan(d){const x={pin:false};
+  const pins=()=>{let mv=0,pn=0;for(const j of data.jobs)if(!j.archived)for(const st of j.steps.flatMap(v=>[v,...arr(v.sub)]))if(!st.done&&st.pinS&&dn(st.pinS)>=d){if(st.mv)mv++;else pn++}return [mv,pn]};
+  const [mv,pn]=pins();
+  const m=h("div",{class:"modal",on:{click:e=>{if(e.target===m)m.remove()}}},h("div",{class:"card"},h("h2",{},"🔄 "+mdw(d)+" 以降を組み直す"),
+    h("p",{class:"note",style:"white-space:pre-line"},"この日以降の予定を、〆切に間に合うように自動で並べ直します。\n・同じ原稿の工程の順番は入れ替わりません。\n・手で動かした付箋（✋）は、自動に戻します（"+mv+"件）。\n・完了した工程・〆切・配信日・休みや予定は動きません。"),
+    pn?h("label",{class:"chk",style:"margin:8px 0"},h("input",{type:"checkbox",on:{change:e=>{x.pin=e.target.checked}}}),"📌 固定した工程も外して組み直す（"+pn+"件）"):null,
+    h("div",{class:"bar",style:"margin-top:12px;justify-content:flex-end"},h("button",{class:"btn",on:{click:()=>m.remove()}},"やめる"),
+      h("button",{class:"btn pri",on:{click:()=>{m.remove();replanFrom(d,x.pin)}}},"組み直す"))));document.body.append(m)}
+function replanFrom(d,withPin){const ch=[];
+  for(const j of data.jobs){if(j.archived)continue;let c=false;
+    for(const st of j.steps.flatMap(v=>[v,...arr(v.sub)]))if(!st.done&&st.pinS&&dn(st.pinS)>=d&&(st.mv||withPin)){st.pinS=st.pinE=st.pinH="";st.mv=false;st.pinN=0;c=true}
+    if(c){touch(j);ch.push(jobName(j))}}
+  audit("組み直し："+mdw(d)+"以降"+(ch.length?"（"+ch.join("、")+"）":""));render();
+  const late=[...PLAN.jobs.values()].filter(o=>o.late).map(o=>jobName(o.j));
+  if(late.length)notice("組み直しました。\nただし、次の原稿はまだ〆切に間に合いません：\n"+late.join("\n")+"\n\n日数・予備日を減らす、休みを動かす、"+(withPin?"":"📌固定を外す、")+"〆切を相談する、などを検討してください。");
+  else toast("組み直しました。すべての原稿が〆切に間に合います")}
 
 // 「あいてるときに詰め込む」の開始日：今日から／指定した日以降
 function fromPick(o,T){const x={k:o.from?"date":"today"};const box=h("div",{});const dr=()=>box.replaceChildren(...[seg(x,"k",[["today","今日から"],["date","日付を指定（その日以降）"]],()=>{if(x.k==="today")o.from="";else if(!o.from)o.from=today();dr();T()}),
