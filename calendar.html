@@ -276,6 +276,7 @@ select.unset{border-color:var(--ac);color:var(--ac);font-weight:800}
 /* 小さい文字は太すぎるとつぶれて読みにくいので、少し細く（700） */
 label.f,.badge,.help .hn,.help .hc,.tip,.kv dt,.hpath,.dsub,.hp,.wtag,.dline,.evcard .eed,.cal .wh,.dc .hn,.dc .lm,.ch,.nt,.hchip,.jb,.jdue span,.srow .lab,.pill,.btn.sm,.seg button,.note b,.legend,.jw,.dtabs button,.nt b,.nt .ep,.nt.due,.status,small.note{font-weight:700}
 .dfoot{margin-top:12px;padding-top:10px;border-top:2px dashed rgba(0,0,0,.15);display:flex;justify-content:center}
+.ntip{position:fixed;z-index:9999;pointer-events:none;max-width:320px;padding:6px 10px;border-radius:8px;background:#2b2118;color:#fff;font-size:13px;font-weight:700;line-height:1.5;white-space:pre-line;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
@@ -924,15 +925,21 @@ function dayAt(x,y){const el=document.elementFromPoint(x,y);const w=el&&el.close
 function slotAt(x,y){const el=document.elementFromPoint(x,y);const w=el&&el.closest(".week");if(!w)return null;const r=w.getBoundingClientRect();const f=Math.max(0,Math.min(13.999,(x-r.left)/r.width*14));
   return (+w.dataset.s)*2+Math.floor(f)}
 function noteEl(it){const tl=s=>(s||"無題").slice(0,10);
-  if(it.t==="due")return h("span",{class:"nt due"},"〆！ "+tl(it.j.title)+(it.j.ep?" "+it.j.ep:""));
-  if(it.t==="rel")return h("span",{class:"nt rel"},"🚀 "+tl(it.j.title)+(it.j.ep?" "+it.j.ep:""));
-  if(it.t==="ev")return h("span",{class:"nt ev",title:it.e.title},(it.e.kind==="off"?"🏖 ":it.e.kind==="light"?"☕ ":"📌 ")+it.e.title);
-  const {o,u}=it;const c=h("span",{class:"nt"+(u.side?" lt sd":u.light?" lt":" hv")+(u.late?" late":"")+(u.done?" done":""),style:"--c:"+COLORS[o.j.color],title:jobName(o.j)+"："+u.name},
+  if(it.t==="due")return h("span",{class:"nt due","data-tip":"〆切："+jobName(it.j)},"〆！ "+tl(it.j.title)+(it.j.ep?" "+it.j.ep:""));
+  if(it.t==="rel")return h("span",{class:"nt rel","data-tip":"🚀 配信日："+jobName(it.j)},"🚀 "+tl(it.j.title)+(it.j.ep?" "+it.j.ep:""));
+  if(it.t==="ev")return h("span",{class:"nt ev","data-tip":it.e.title||"予定"},(it.e.kind==="off"?"🏖 ":it.e.kind==="light"?"☕ ":"📌 ")+it.e.title);
+  const {o,u}=it;const c=h("span",{class:"nt"+(u.side?" lt sd":u.light?" lt":" hv")+(u.late?" late":"")+(u.done?" done":""),style:"--c:"+COLORS[o.j.color],"data-tip":jobName(o.j)+"："+u.name+(u.s!=null&&u.e!=null?"\n"+md(u.s>>1)+(((u.e-1)>>1)!==(u.s>>1)?" 〜 "+md((u.e-1)>>1):"")+(u.done?"（完了）":u.gap?"（＋予備日"+u.gap/2+"日）":""):"")+(u.late?"\n！ 〆切をこえています":"")},
     (u.late?"！":"")+(u.fixed&&!u.moved?"📌":""),h("b",{class:"jt"},tl(o.j.title)),o.j.ep?h("span",{class:"ep"},o.j.ep):null,h("span",{},SHORT[u.k]+CIRC[u.p||0]));
   if(!u.done){c.classList.add("grab");c.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.stopPropagation();e.preventDefault();const f=slotAt(e.clientX,e.clientY);
     mv={on:true,moved:false,jid:o.j.id,k:u.key,from:f,to:f,us:u.s,ue:u.e,x0:e.clientX,y0:e.clientY}});
     c.addEventListener("contextmenu",e=>{e.preventDefault();e.stopPropagation();togglePin(o.j,u)})}
   return c}
+// 付箋にカーソルを合わせたら、すぐに全文を出す（文字が切れている付箋も読めるように）。マウスのときだけ
+const ntip=h("div",{class:"ntip",role:"tooltip",hidden:true});
+document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||mv.on)return;const n=e.target.closest&&e.target.closest(".nt[data-tip]");if(!n){ntip.hidden=true;return}
+  if(!ntip.isConnected)document.body.append(ntip);ntip.textContent=n.dataset.tip;ntip.hidden=false;const r=n.getBoundingClientRect(),t=ntip.getBoundingClientRect();
+  let x=Math.min(Math.max(6,r.left),innerWidth-t.width-6),y=r.top-t.height-6;if(y<6)y=r.bottom+6;ntip.style.left=x+"px";ntip.style.top=y+"px"});
+document.addEventListener("pointerdown",()=>{ntip.hidden=true},true);addEventListener("scroll",()=>{ntip.hidden=true},true);
 function toast(t){const x=h("div",{class:"toast",role:"status"},t);document.body.append(x);setTimeout(()=>x.remove(),2200)}
 // 右クリック：今の日にちで📌固定／固定をはずす（場所はそのまま。自動に戻すのは原稿のポップアップから）
 function togglePin(j,u){const st=u.st;if(u.s==null)return;
