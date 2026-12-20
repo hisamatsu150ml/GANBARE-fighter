@@ -326,7 +326,7 @@ function openHelp(){
       item("作業日数の設定と予備日",im("cal_h_days.webp","工程の日数と予備日"),
         h("p",{},"原稿の画面で、工程の行を押して開きます。"),
         ol(N(1,"作業日数は、0.5日（半日）きざみで選べます。"),N(2,"使わない工程は「なし」にします。"),N(3,"うしろの予備日は、その工程のあとにとっておく余裕です。")),
-        ul("予備日は、付箋のおわりの「うすくなっている所」です。","ほかの付箋は、予備日のぶんまでなら重ねて置けます。予備日がない付箋には重ねられません。")),
+        ul("予備日は、付箋のおわりの「うすくなっている所」です。","付箋の長さは「作業日数＋予備日」です（例：4.5日＋予備日0.5日＝5日ぶん）。","ほかの付箋は、うすい予備日の所になら重ねて置けます。作業日には重ねられません。")),
       item("重さについて",im("cal_h_weight.webp","重さの選び方"),
         ol(N(1,h("b",{},"軽い"),"：軽い作業同士なら、同じ半日に3件まで重ねられます（上限は ⚙ 設定で変えられます）。「軽い作業だけ」の日にも入ります。"),
           N(2,h("b",{},"重い"),"：その日をひとりじめします。始めたら終わるまで、ほかの原稿を入れません。"),
@@ -345,7 +345,7 @@ function openHelp(){
         ul("付箋の色は、原稿ごとの色です（原稿の画面で変えられます）。","色をぬった付箋＝重い作業、白っぽい付箋＝軽い作業、斜線＝ついでOK（下の見本と同じです）。","付箋のおわりのうすい所＝予備日。","「！」＝〆切に間に合わない、〆＝〆切、🚀＝配信日。","取り消し線の付箋＝完了した工程です。")),
       item("付箋の動かし方と固定",im("cal_h_move.webp","付箋を動かす"),
         ol(N(1,"付箋をつかんで、別の日へ動かせます。マスの左半分が午前、右半分が午後で、半日ずつ動かせます。"),N(2,"パソコンは付箋を右クリックすると📌固定になります（もう一度で解除）。スマホは原稿を開いて「📌 固定」を押します。")),
-        ul("動かした付箋（✋）は、原稿の画面の「自動に戻す」で元に戻せます。","同じ原稿の工程は、順番が入れ替わりません。前の工程の予備日のぶんだけ食い込めます。","前の工程を後ろへずらすと、後ろの工程もいっしょに繰り下がります。〆切・配信日は動きません。","付箋を押すと、その原稿の画面が開きます。")),
+        ul("動かした付箋（✋）は、原稿の画面の「自動に戻す」で元に戻せます。","同じ原稿の工程は、順番が入れ替わりません。前の工程の予備日（うすい所）には重ねられます。","前の工程を後ろへずらすと、後ろの工程もいっしょに繰り下がります。〆切・配信日は動きません。","付箋を押すと、その原稿の画面が開きます。")),
       item("日にちクリックで前倒し・自動配列",im("cal_h_gap.webp","空いた日を押したとき"),
         ol(N(1,"空いている日を押して「⏩ 前倒し」タブを開きます。"),N(2,"前倒しで入れられる作業が出ます。選ぶと、その日から入ります。")),
         im("cal_h_compact.webp","あとの予定を詰めなおす"),
@@ -654,7 +654,7 @@ function plan(){let P;
     for(const [a,c] of bad.slice(0,2))o.warn.push("「"+c.name+"」が「"+a.name+"」より前になっています。固定（📌）した日にちを見直してください。")}
   return P}
 function orderBad(o){const us=o.units.filter(u=>u.s!=null&&u.e!=null&&!u.done),out=[];
-  for(const a of us)for(const c of us)if(before1(a,c)&&c.s<a.e-a.gap)out.push([a,c]);return out}
+  for(const a of us)for(const c of us)if(before1(a,c)&&c.s<a.e)out.push([a,c]);return out}
 function plan0(){
   const T=nowSlot(),K=data.settings.lightMax;const Hv=new Map(),Lt=new Map(),J=[],mc=new Map();
   const mode=s=>{const d=s>>1;let m=mc.get(d);if(!m){m=dayModes(d);mc.set(d,m)}return m[s&1]};
@@ -690,7 +690,7 @@ function plan0(){
   function hold(w,m){for(let s=w[0];s<w[1];s++){if(mode(s)==="full"){take(s,false,m);m.slots.push(s)}else{Hv.set(s,"R");J.push([s,false])}}}
   // 同じ原稿の順番は「つながり」（before1）で見る。番号のちがう①②は、たがいに待たなくてよい
   const outs=(g,us)=>us.filter(v=>!g.members.includes(v)&&g.members.some(m=>before1(m,v)));
-  const lowFix=(g,us)=>{let B=-Infinity;for(const m of g.members)for(const f of ancestors(m,us))if(f.fixed)B=Math.max(B,f.e-f.gap);return B}; // 固定した前の工程のおわり（予備日のぶんは食い込んでよい）
+  const lowFix=(g,us)=>{let B=-Infinity;for(const m of g.members)for(const f of ancestors(m,us))if(f.fixed)B=Math.max(B,f.e);return B}; // 固定した前の工程の作業のおわり（そのあとの予備日には食い込んでよい）
   function back(o,gs,E,due,over){const mark=J.length,S=new Map();
     for(const u of o.units)if(u.fixed)S.set(u,u.s);
     for(let gi=gs.length-1;gi>=0;gi--){const g=gs[gi];if(g.fixed)continue; /* 手動で動かした（固定した）工程は、ほかの原稿の工程と重なってもよい */
@@ -852,30 +852,29 @@ addEventListener("pointermove",e=>{if(!mv.on)return;if(!mv.moved&&Math.hypot(e.c
 addEventListener("pointermove",e=>{if(!drag.on)return;const d=dayAt(e.clientX,e.clientY);if(d!=null&&d!==drag.b){drag.b=d;drag.moved=true;paintSel()}});
 addEventListener("pointerup",()=>{if(!mv.on)return;mv.on=false;paintMove();
   if(mv.moved&&mv.to!==mv.from)moveUnit(mv.jid,mv.k,mv.to-mv.from);else if(!mv.moved)openJob(mv.jid);setTimeout(()=>{mv.moved=false},0)});
-// 手で動かす・日付を決めるとき：ほかの付箋に重なってよいのは、その付箋の「うしろの予備日」の日数ぶんまで
+// 手で動かす・日付を決めるとき：ほかの付箋の作業日には重ねられない（予備日は作業日のあとにあり、もともと空いている）
 // （予備日なしの付箋には重ねられない。軽い作業どうしは、ふだんどおり重ねてよい）
 function overlapErr(u,sS,eS,delta){ // 半日単位（sS〜eS-1）。delta（半日）があるときは、今の作業の半日をそのままずらして調べる
   const mine=delta!=null&&u.slots&&u.slots.length?u.slots.map(x=>x+delta):Array.from({length:Math.max(0,eS-sS)},(_,i)=>sS+i);const set=new Set(mine);
   const dd=n=>(n/2)+"日";
   for(const [,o] of PLAN.jobs)for(const b of o.units){if(b===u||b.j===u.j||b.done||b.side||u.side||(b.light&&u.light)||!b.slots)continue;const n=b.slots.filter(x=>set.has(x)).length;if(!n)continue;
-    const g=b.gap/2;const nm="「"+jobName(b.j)+" "+b.name+"」";
-    if(!g)return nm+"には予備日がないので重ねられません。";
-    if(n>g*2)return nm+"の予備日は"+dd(g*2)+"なので、"+dd(n)+"ぶんは重ねられません。"}
+    const nm="「"+jobName(b.j)+" "+b.name+"」";
+    return nm+"の作業日には重ねられません（うすい予備日の所なら置けます）。"}
   return null}
 // 固定の日にち（半日単位）。pinH：p＝午後から始める、a＝午前で終わる
 function setPin(st,sS,eS){st.pinN=0;st.pinS=ds(sS>>1);st.pinE=ds((eS-1)>>1);st.pinH=(sS&1?"p":"")+((eS-1)&1?"":"a")}
 function unitOf(jid,key){const o=PLAN.jobs.get(jid);return o&&o.units.find(u=>u.key===key)}
 // 同じ原稿の順番を守る：前の工程より前には置けない（null 以外はエラー文）。後ろの工程にかぶるときは、後ろの工程ごと繰り下げる（〆切・配信日は動かさない。予備日はまたいでよい）
 function orderMove(u,sS,eS){const o=PLAN.jobs.get(u.j.id);if(!o)return {err:null,push:[]};const us=o.units;
-  const prev=[...ancestors(u,us)].filter(v=>v.e!=null);const lim=v=>v.e-(v.done?0:v.gap); // 前の工程には、その予備日のぶん（半日単位）だけ食い込んでよい
+  const prev=[...ancestors(u,us)].filter(v=>v.e!=null);const lim=v=>v.e; // 前の工程の作業日には食い込めない（作業のあとの予備日には食い込んでよい）
   const pe=prev.length?Math.max(...prev.map(lim)):-Infinity;
-  if(sS<pe){const p=prev.reduce((a,v)=>lim(v)>lim(a)?v:a);return {err:"同じ原稿の前の工程（"+p.name+"）より前には動かせません"+(p.gap?"（食い込めるのは、予備日"+(p.gap/2)+"日のぶんまでです）":"")+"。\n先に「"+p.name+"」を動かしてください。"}}
+  if(sS<pe){const p=prev.reduce((a,v)=>lim(v)>lim(a)?v:a);return {err:"同じ原稿の前の工程（"+p.name+"）より前には動かせません"+(p.gap?"（うしろの予備日"+(p.gap/2)+"日には重ねられます）":"")+"。\n先に「"+p.name+"」を動かしてください。"}}
   // 予備日のぶん食い込んだ前の工程は、いまの場所にとめる（自動で組み直すときに、うしろへ追い出されないように）
-  const hold=prev.filter(v=>!v.done&&v.e>sS&&!(v.fixed));
+  const hold=prev.filter(v=>!v.done&&v.e+v.gap>sS&&!(v.fixed));
   // うしろの工程（同じ番号の流れ）にかぶったら、必要なぶんだけ繰り下げる
   const pos=new Map(us.map(v=>[v,[v.s,v.e]]));pos.set(u,[sS,eS]);const push=[];
   for(const v of us){if(v===u||v.done||v.s==null||!descendants(u,us).has(v))continue;
-    let need=-Infinity;for(const q of us)if(before1(q,v)&&pos.get(q)[1]!=null)need=Math.max(need,pos.get(q)[1]-(q.done?0:q.gap));
+    let need=-Infinity;for(const q of us)if(before1(q,v)&&pos.get(q)[1]!=null)need=Math.max(need,pos.get(q)[1]);
     const [a,b]=pos.get(v);if(a<need){const d=need-a;push.push([v,d]);pos.set(v,[a+d,b+d])}}
   return {err:null,push,hold}}
 function applyPush(j,push,hold){for(const v of hold||[]){setPin(v.st,v.s,v.e);v.st.mv=true}
@@ -941,7 +940,9 @@ function togglePin(j,u){const st=u.st;if(u.s==null)return;
 function renderMonth(){const y=view.y,m=view.m;const first=dn(y+"-"+pad(m+1)+"-01");const start=first-wdOf(first);const last=dn(ds(first+40).slice(0,8)+"01")-1;
   const end=last+(6-wdOf(last));const td=dn(today());const weeks=[];
   // 原稿の工程ごとに、作業する日のまとまり（連日は1枚の横長の付箋）
-  const uDays=new Map();for(const [d,xs] of PLAN.days)for(const x of xs){let a=uDays.get(x.u);if(!a)uDays.set(x.u,a={x,days:[]});a.days.push(d)}
+  const ue=u=>u.e+(u.done?0:u.gap);const uDays=new Map();for(const [d,xs] of PLAN.days)for(const x of xs){let a=uDays.get(x.u);if(!a)uDays.set(x.u,a={x,days:[]});a.days.push(d)}
+  // 予備日は作業日のあとに足す（付箋＝作業日＋予備日。予備日の所はうすく表示）
+  for(const [u,a] of uDays)if(!u.done&&u.gap>0&&u.e!=null){const ex=new Set(a.days);for(let s=u.e;s<u.e+u.gap;s++){const d=s>>1;if(!ex.has(d)){ex.add(d);a.days.push(d)}}}
   for(let w=start;w<=end;w+=7){const items=[];
     const seg=(t,c0,c1,extra)=>items.push({t,c0,c1,...extra});
     for(const j of data.jobs)if(!j.archived){const a=dn(j.due),r=dn(j.release);if(a>=w&&a<w+7)seg("due",a-w,a-w,{j});if(r>=w&&r<w+7)seg("rel",r-w,r-w,{j})}
@@ -957,10 +958,10 @@ function renderMonth(){const y=view.y,m=view.m;const first=dn(y+"-"+pad(m+1)+"-0
         h("span",{class:"dn"+(wdOf(d)===0||hn?" su":wdOf(d)===6?" sa":"")},h("span",{class:"dd"},String(new Date(d*DAY).getUTCDate())),hn?h("span",{class:"hn"},hn):null,md0==="light"?h("span",{class:"lm"},"軽"):md0==="off"?h("span",{class:"lm"},"休"):null)))}
     for(const it of items){const n=noteEl(it);n.style.gridColumn=(it.c0+1)+"/"+(it.c1+2);n.style.gridRow=String(it.L+2);
       if(it.o&&it.u.s!=null&&!it.u.done){const sp=it.c1-it.c0+1; // 午後から／午前まで の半日は、付箋を半分ずらす
-        if((it.u.s&1)&&(it.u.s>>1)===w+it.c0)n.style.marginLeft="calc("+(50/sp)+"% + 3px)";if(!((it.u.e-1)&1)&&((it.u.e-1)>>1)===w+it.c1)n.style.marginRight="calc("+(50/sp)+"% + 3px)"}
+        if((it.u.s&1)&&(it.u.s>>1)===w+it.c0)n.style.marginLeft="calc("+(50/sp)+"% + 3px)";if(!((ue(it.u)-1)&1)&&((ue(it.u)-1)>>1)===w+it.c1)n.style.marginRight="calc("+(50/sp)+"% + 3px)"}
       if(it.o&&(it.u.s>>1)<w+it.c0)n.classList.add("cont");
       // 予備日のぶん（最後の「予備日」日数ぶん）は、だんだん薄くする。ほかの付箋は、この部分までなら重ねられる
-      if(it.o&&!it.u.done&&it.u.gap>0&&it.u.e!=null){const u=it.u,g=u.gap,f0=u.e-g,sS=Math.max(u.s,(w+it.c0)*2),sE=Math.min(u.e,(w+it.c1+1)*2);
+      if(it.o&&!it.u.done&&it.u.gap>0&&it.u.e!=null){const u=it.u,g=u.gap,f0=u.e,sS=Math.max(u.s,(w+it.c0)*2),sE=Math.min(u.e+g,(w+it.c1+1)*2);
         if(sE>sS&&f0<sE){const fs=Math.max(sS,f0),p=(fs-sS)/(sE-sS)*100,al=x=>(1-.75*(x-f0)/g).toFixed(2);
           const mk="linear-gradient(to right,#000 "+p.toFixed(1)+"%,rgba(0,0,0,"+al(fs)+") "+p.toFixed(1)+"%,rgba(0,0,0,"+al(sE)+") 100%)";n.style.maskImage=n.style.webkitMaskImage=mk;n.classList.add("gapf")}}
       kids.push(n)}
