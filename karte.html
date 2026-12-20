@@ -89,6 +89,7 @@ svg.chart{width:100%;height:110px;display:block}
 .tip::before{content:"";position:absolute;right:14px;top:-9px;width:14px;height:14px;background:var(--ac);border-left:2px solid var(--tx);border-top:2px solid var(--tx);transform:rotate(45deg)}
 @keyframes pop{from{transform:translateY(-6px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.tip{animation:none}}
+.smodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 4px}.smode{font:inherit;text-align:left;padding:9px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);cursor:pointer}.smode b{display:block;font-size:14px}.smode small{display:block;font-size:11.5px;color:var(--sub);margin-top:2px;line-height:1.4}.smode.on{border-color:var(--ac);background:var(--soft);box-shadow:inset 0 0 0 1px var(--ac)}.smode.on b::before{content:"✓ ";color:var(--ac)}
 .qhelp{font:inherit;font-size:20px;font-weight:800;line-height:1;color:var(--tx);padding:0}
 .help h2{margin:0 0 10px}.help .lock{background:var(--soft);border:2px solid var(--tx);border-radius:14px;padding:10px 12px;margin:0 0 14px;font-weight:800;line-height:1.6}.help .lock small{display:block;font-weight:500;color:var(--sub);font-size:12px;margin-top:4px}
 .help section{margin:0 0 16px}.help h3{display:flex;align-items:center;gap:8px;font-size:15px;margin:0 0 6px}.help h3 i{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ac);color:var(--ontx);font-style:normal;font-size:13px}
@@ -352,7 +353,7 @@ function fromV1(o){ // 試作版（取引先が横並び）からの読み替え
     let l=labels[c.org];if(!l){const p=pubs[c.org]||none();l=p.labels.find(x=>x.name==="（レーベル未設定）");if(!l){l={name:"（レーベル未設定）",editors:[]};p.labels.push(l)}}l.editors.push(e)}
   return {...o,clients:undefined,pubs:out}}
 function normData(o){o=obj(o);if(Array.isArray(o.clients)&&!o.pubs)o=fromV1(o);delete o.clients;o.v=2;o.pubs=arr(o.pubs).map(normPub);o.log=arr(o.log);
-  o.settings=obj(o.settings);o.settings.w={...DEF_W,...obj(o.settings.w)};{const w=o.settings.w;if(!["pub","label","ed"].every(k=>Number.isFinite(+w[k])&&+w[k]>=0)||+w.pub+ +w.label+ +w.ed<=0)o.settings.w={...DEF_W};else for(const k of ["pub","label","ed"])w[k]=+w[k]}return o}
+  o.settings=obj(o.settings);if(!["add","m100","m200","none"].includes(o.settings.mode))o.settings.mode="add";o.settings.w={...DEF_W,...obj(o.settings.w)};{const w=o.settings.w;if(!["pub","label","ed"].every(k=>Number.isFinite(+w[k])&&+w[k]>=0)||+w.pub+ +w.label+ +w.ed<=0)o.settings.w={...DEF_W};else for(const k of ["pub","label","ed"])w[k]=+w[k]}return o}
 function audit(msg){data.log.push({t:Date.now(),msg});if(data.log.length>500)data.log.splice(0,data.log.length-500)}
 const nm=x=>x&&x.name?x.name:"（名前なし）";
 function findLabel(id){for(const p of data.pubs){const l=p.labels.find(x=>x.id===id);if(l)return[p,l]}return[]}
@@ -374,6 +375,14 @@ function edScore(e){const b=avgR(e.ratings,ERATES,RW),j=journalAvg(e);if(b!=null
 function combo(p,l,e){const w=data.settings.w;const parts=[[pubScore(p),+w.pub],[labelScore(l),+w.label],[e?edScore(e):null,+w.ed]].filter(x=>x[0]!=null&&x[1]>0);
   if(!parts.length)return null;const tw=parts.reduce((a,x)=>a+x[1],0);return Math.round(parts.reduce((a,x)=>a+x[0]*x[1],0)/tw)}
 const pts=x=>x==null?"—":String(Math.round(x));
+/* 点数のつけ方（⚙設定）：add=加点（0→100）／m100=減点（100→0）／m200=減点（200→100）／none=点数をつけない。
+   中身の計算は同じ（0〜100）。減点方式は「満点からいくつ引かれたか」で見せ、どの段階も同じ幅で引く。 */
+const SMODES=[["add","加点方式","0点から積み上げ。満点100点"],["m100","減点方式（100点）","100点から引いていく。最低0点"],["m200","減点方式（200点）","200点から引いていく。最低100点"],["none","点数をつけない","BAD〜GODの評価だけ。点数は出しません"]];
+const smode=()=>data&&data.settings&&SMODES.some(x=>x[0]===data.settings.mode)?data.settings.mode:"add";
+const showS=()=>smode()!=="none";
+const fmtS=x=>x==null?"—":String(Math.round(x)+(smode()==="m200"?100:0));
+const maxS=()=>smode()==="m200"?200:100;
+const gtxt=v=>showS()?gword(v)+" "+v:gword(v);
 const gword=v=>v<20?"BAD":v<40?"MEH":v<60?"NORMAL":v<80?"GOOD":"GOD";
 function replyStats(e){const d=e.logs.filter(l=>l.sent&&l.reply).map(l=>new Date(l.reply)-new Date(l.sent)).filter(x=>x>=0).sort((a,b)=>a-b);
   const wait=e.logs.filter(l=>l.sent&&!l.reply).length;if(!d.length)return{n:0,wait};
@@ -519,12 +528,12 @@ const GW=["BAD","MEH","NORMAL","GOOD","GOD"];
 function gauge(get,set,lab){ // ゲージバー：レバーをスライドして入力（0＝未評価）
   const r=h("input",{type:"range",min:1,max:100,step:1,"aria-label":lab});const out=h("b",{class:"gv"});const clr=h("button",{type:"button",class:"x",title:"未評価に戻す","aria-label":lab+"を未評価に戻す"},"✕");
   const wrap=h("div",{class:"gauge"},h("div",{class:"gtop"},out,clr),r,h("div",{class:"gw"},GW.map(w=>h("span",{},w))));
-  const draw=()=>{const v=get();wrap.classList.toggle("un",!v);r.value=v||50;r.style.setProperty("--p",(v||0)+"%");out.textContent=v?gword(v)+" "+v:"未評価（レバーを動かして入力）";clr.hidden=!v};
+  const draw=()=>{const v=get();wrap.classList.toggle("un",!v);r.value=v||50;r.style.setProperty("--p",(v||0)+"%");out.textContent=v?gtxt(v):"未評価（レバーを動かして入力）";clr.hidden=!v};
   r.addEventListener("input",()=>{set(+r.value);draw()});clr.onclick=()=>{set(0);draw()};draw();return wrap}
 function gaugeView(v){return h("div",{class:"gauge ro"+(v?"":" un")},h("div",{class:"gbar"},v?h("i",{style:"width:"+v+"%"}):null),h("div",{class:"gw"},GW.map(w=>h("span",{},w))))}
 function rateBlock(o,keys,T,onChange,extra,ed){
   if(!ed)return [h("div",{class:"rv gscale"},h("span",{}),h("div",{class:"gw"},GW.map(w=>h("span",{},w))),h("span",{})),...keys.map(([k,lab])=>{const v=+o.ratings[k]||0;
-    return h("div",{class:"rv"+(v?"":" un")},h("span",{class:"rl2"},lab,extra&&extra[k]?h("small",{class:"note"}," "+extra[k]):null),h("div",{class:"gbar"},v?h("i",{style:"width:"+v+"%"}):null),h("b",{class:"gv"},v?gword(v)+" "+v:"—"))})];
+    return h("div",{class:"rv"+(v?"":" un")},h("span",{class:"rl2"},lab,extra&&extra[k]?h("small",{class:"note"}," "+extra[k]):null),h("div",{class:"gbar"},v?h("i",{style:"width:"+v+"%"}):null),h("b",{class:"gv"},v?gtxt(v):"—"))})];
   return keys.map(([k,lab])=>h("div",{class:"rate2"},h("div",{class:"rl"},h("span",{},lab,extra&&extra[k]?h("small",{class:"note"}," "+extra[k]):null)),gauge(()=>+o.ratings[k]||0,x=>{o.ratings[k]=x;T();if(onChange)onChange()},lab)))}
 function radar(r,axes){const NS="http://www.w3.org/2000/svg",W=320,H=270,cx=160,cy=138,R=92,n=axes.length;
   const vals=axes.map(([,ks])=>avg(ks.map(k=>+r[k]||0).filter(x=>x>0)));if(!vals.some(v=>v!=null))return null;
@@ -538,7 +547,7 @@ function radar(r,axes){const NS="http://www.w3.org/2000/svg",W=320,H=270,cx=160,
   vals.forEach((v,i)=>{const [x,y]=pt(i,v||0);if(v)svg.append(el("circle",{cx:x,cy:y,r:3.5,fill:"var(--all)"}));
     const [lx,ly]=pt(i,122);const anchor=Math.abs(lx-cx)<8?"middle":lx<cx?"end":"start";
     svg.append(el("text",{x:lx,y:ly-2,"text-anchor":anchor,"font-size":12,"font-weight":800,fill:v?"var(--tx)":"var(--sub)"},axes[i][0]));
-    svg.append(el("text",{x:lx,y:ly+12,"text-anchor":anchor,"font-size":11,"font-weight":800,fill:"var(--all)"},v==null?"未評価":String(Math.round(v))))});
+    svg.append(el("text",{x:lx,y:ly+12,"text-anchor":anchor,"font-size":11,"font-weight":800,fill:"var(--all)"},v==null?"未評価":showS()?String(Math.round(v)):gword(v)))});
   return h("div",{class:"radarw"},svg)}
 function crumbs(...items){return h("div",{class:"crumb"},h("button",{class:"btn sm",on:{click:()=>go("home")}},"📒 カルテ帳"),items.filter(([,f])=>f).map(([t,f])=>[h("span",{class:"note"}," › "),h("button",{class:"btn sm",on:{click:f}},t)]))}
 function delBtn(label,run,what){const b=h("button",{class:"btn dang",on:{click:async()=>{const on=drive.connected()&&mainId;if(!await ask(what+"を削除しますか？"+(on?"\n（削除の直前の状態を履歴に残すので、「⚙ 設定 → 履歴」から戻せます）":"\n（いまはGoogleに未接続のため、履歴には残りません）"),"削除する"))return;
@@ -557,10 +566,10 @@ function contactsEdit(o,T){const rows=h("div",{class:"rows"});const draw=()=>row
 const contactsView=o=>o.contacts.filter(x=>x.value).map(x=>[x.type,x.value+(x.note?"（"+x.note+"）":"")]);
 function hero(kind,path,name,badge,sub,p,l,e){ // ページの見出し：名前と総合点
   const s=l?combo(p,l,e):null,w=data.settings.w;
-  const mini=(t,v,ww)=>h("div",{class:"mini"},h("span",{},t+(ww!=null?" ×"+ww:"")),h("div",{class:"mbar"},v!=null?h("i",{style:"width:"+Math.round(v)+"%"}):null),h("b",{},v==null?"—":pts(v)));
+  const mini=(t,v,ww)=>h("div",{class:"mini"},h("span",{},t+(ww!=null?" ×"+ww:"")),h("div",{class:"mbar"},v!=null?h("i",{style:"width:"+Math.round(v)+"%"}):null),h("b",{},fmtS(v)));
   return h("div",{class:"hero"},h("div",{class:"hl"},path?h("div",{class:"hpath"},path):null,h("div",{class:"hname"},badge?h("span",{class:"hb"},badge):null,h("span",{},name)),sub?h("div",{class:"hsub"},sub):null),
-    l?h("div",{class:"hs"},h("small",{},"総合点"),h("b",{},s==null?"—":s),h("small",{},"／100")):null,
-    l?h("div",{class:"hm"},mini("出版社",pubScore(p),w.pub),mini("編集部",labelScore(l),w.label),e?mini("担当",edScore(e),w.ed):null):null)}
+    l&&showS()?h("div",{class:"hs"},h("small",{},"総合点"),h("b",{},fmtS(s)),h("small",{},"／"+maxS()+(s!=null&&smode()!=="add"?"（−"+(100-s)+"）":""))):null,
+    l&&showS()?h("div",{class:"hm"},mini("出版社",pubScore(p),w.pub),mini("編集部",labelScore(l),w.label),e?mini("担当",edScore(e),w.ed):null):null)}
 
 /* ==== 画面：カルテ帳（ホーム） ==== */
 function renderHome(){view.page="home";
@@ -577,15 +586,15 @@ function renderHome(){view.page="home";
         ls.map(l=>{const sc=combo(p,l,null),lr=latestRate(l);const eds=l.editors.filter(e=>!s||pm||hit(l,s)||hit(e,s));
           return h("div",{class:"lrow"},
             h("button",{class:"lhead",on:{click:()=>go("label",l.id)}},h("span",{class:"badge"},l.kind),h("b",{},nm(l)),
-              h("span",{class:"meta"},sc!=null?h("span",{},"🏆 "+sc+"点"):null,lr?h("span",{},"💴 "+yen(lr.amount)+(lr.color?"・カラー"+yen(lr.color):"")+"／"+lr.unit+(lr.tax?"（"+lr.tax+"）":"")):null,royTx(l)?h("span",{},"📕 "+royTx(l)):null)),
-            eds.length?h("div",{class:"chips",style:"margin:6px 0 0 14px"},eds.map(e=>h("button",{class:e.status!=="担当中"?"past":"",on:{click:()=>go("ed",e.id)}},"👤 "+nm(e)+(combo(p,l,e)!=null?"　"+combo(p,l,e)+"点":"")))):null)})))}
+              h("span",{class:"meta"},sc!=null&&showS()?h("span",{},"🏆 "+fmtS(sc)+"点"):null,lr?h("span",{},"💴 "+yen(lr.amount)+(lr.color?"・カラー"+yen(lr.color):"")+"／"+lr.unit+(lr.tax?"（"+lr.tax+"）":"")):null,royTx(l)?h("span",{},"📕 "+royTx(l)):null)),
+            eds.length?h("div",{class:"chips",style:"margin:6px 0 0 14px"},eds.map(e=>h("button",{class:e.status!=="担当中"?"past":"",on:{click:()=>go("ed",e.id)}},"👤 "+nm(e)+(showS()&&combo(p,l,e)!=null?"　"+fmtS(combo(p,l,e))+"点":"")))):null)})))}
     box.replaceChildren(...(out.length?out:[h("p",{class:"note"},data.pubs.length?"見つかりません。":"まだ登録がありません。「＋ 出版社を追加」から始めてください。出版社 › 編集部・レーベル › 担当編集者 の順に登録します。")]))}
   $("#app").replaceChildren(h("div",{class:"bar",style:"margin:0 0 10px"},h("div",{style:"flex:1 1 240px"},q),add),box);draw()}
 
 /* ==== 画面：出版社 ==== */
 function renderPub(){const real=data.pubs.find(x=>x.id===view.id);const ed=editing(real),p=ed?edit.draft:real;const T=()=>{edit.dirty=true};
   const lbox=h("div",{class:"list"},...(real.labels.length?real.labels.map(l=>{const sc=combo(real,l,null);return h("button",{class:"ccard",on:{click:()=>go("label",l.id)}},
-    h("div",{class:"nm"},h("span",{class:"badge"},l.kind),nm(l)),h("div",{class:"meta"},sc!=null?h("span",{},"🏆 "+sc+"点"):null,h("span",{},"👤 担当中 "+l.editors.filter(e=>e.status==="担当中").length+"人")))}):[h("p",{class:"note"},"まだ編集部・レーベルがありません。")]));
+    h("div",{class:"nm"},h("span",{class:"badge"},l.kind),nm(l)),h("div",{class:"meta"},sc!=null&&showS()?h("span",{},"🏆 "+fmtS(sc)+"点"):null,h("span",{},"👤 担当中 "+l.editors.filter(e=>e.status==="担当中").length+"人")))}):[h("p",{class:"note"},"まだ編集部・レーベルがありません。")]));
   mount(crumbs([nm(real)]),hero("pub",null,nm(p),p.type,p.fame?h("span",{class:"stars"},stars(p.fame)+" 知名度"):null),editBar(real,"出版社"),
     ed?card("出版社",...field("社名",inp(p,"name",T,"例：架空書房")),...field("ふりがな（並べ替え用・任意）",inp(p,"kana",T)),
         ...field("種類",seg(p,"type",PTYPES,T)),...field("知名度",starBox(()=>+p.fame||0,v=>{p.fame=v;T()},"知名度")),
@@ -635,7 +644,7 @@ function renderLabel(){const [p,real]=findLabel(view.id);const ed=editing(real),
   // 担当編集者
   const ebox=h("div",{class:"list"},...(real.editors.length?[...real.editors].sort((a,b)=>ESTATUS.indexOf(a.status)-ESTATUS.indexOf(b.status)).map(e=>{const sc=combo(p,real,e),r=replyStats(e);
     return h("button",{class:"ccard"+(e.status!=="担当中"?" pastc":""),on:{click:()=>go("ed",e.id)}},h("div",{class:"nm"},"👤 "+nm(e),h("span",{class:"note"}," ・"+e.status)),
-      h("div",{class:"meta"},sc!=null?h("span",{},"🏆 "+sc+"点"):null,edScore(e)!=null?h("span",{},"担当 "+pts(edScore(e))+"点"):null,r.n?h("span",{},"✉ 返信 平均"+dur(r.avg)):null))}):[h("p",{class:"note"},"まだ担当編集者がいません。")]));
+      h("div",{class:"meta"},sc!=null&&showS()?h("span",{},"🏆 "+fmtS(sc)+"点"):null,showS()&&edScore(e)!=null?h("span",{},"担当 "+fmtS(edScore(e))+"点"):null,r.n?h("span",{},"✉ 返信 平均"+dur(r.avg)):null))}):[h("p",{class:"note"},"まだ担当編集者がいません。")]));
   const dest=h("select",{},h("option",{value:""},"（移す先の出版社を選ぶ）"),data.pubs.filter(x=>x!==p).map(x=>h("option",{value:x.id},nm(x))));
   // 作品（メイン編集者1人＋サブ編集者複数）
   const edOpts=first=>[h("option",{value:""},first),...data.pubs.map(pp=>h("optgroup",{label:nm(pp)},pp.labels.flatMap(ll=>ll.editors.map(x=>h("option",{value:x.id},nm(ll)+" › "+nm(x)+(x.status!=="担当中"?"（"+x.status+"）":""))))))];
@@ -713,7 +722,7 @@ function renderEd(){const [p,l,real]=findEd(view.id);const ed=editing(real),e=ed
         h("button",{type:"button",class:"x","aria-label":"削除",on:{click:()=>{e.journal=e.journal.filter(y=>y!==x);T();drawJ();drawS()}}},"✕")),
       gauge(()=>+x.score||0,v=>{x.score=v;T();drawS()},"この出来事の評価"),
       h("textarea",{style:"min-height:60px;margin-top:6px",value:x.text||"",placeholder:"あったこと・感じたこと（例：修正指示が的確で助かった）",on:{input:ev=>{x.text=ev.target.value;T()}}}))
-    :h("div",{class:"r ro",style:"display:block"},h("div",{class:"bar"},h("span",{class:"note"},x.date||""),h("b",{},x.work||""),x.score?h("span",{class:"gv"},gword(x.score)+" "+x.score):null),pre(x.text))):[h("p",{class:"note"},"（まだ記録がありません）")]));drawJ();
+    :h("div",{class:"r ro",style:"display:block"},h("div",{class:"bar"},h("span",{class:"note"},x.date||""),h("b",{},x.work||""),x.score?h("span",{class:"gv"},gtxt(x.score)):null),pre(x.text))):[h("p",{class:"note"},"（まだ記録がありません）")]));drawJ();
   const dest=h("select",{},h("option",{value:""},"（移る先の編集部・レーベルを選ぶ）"),data.pubs.map(pp=>h("optgroup",{label:nm(pp)},pp.labels.filter(x=>x!==l).map(x=>h("option",{value:x.id},nm(pp)+" › "+nm(x))))));
   const r=replyStats(e);
   mount(crumbs([nm(p),()=>go("pub",p.id)],[nm(l),()=>go("label",l.id)],[nm(real)]),sbox,editBar(real,"担当編集者"),
@@ -771,11 +780,15 @@ function svgChart(l){const NS="http://www.w3.org/2000/svg",W=320,H=100,P=8;const
 
 /* ==== 設定（履歴・バックアップ・ログアウト） ==== */
 function modal(...kids){const m=h("div",{class:"modal",on:{click:e=>{if(e.target===m)m.remove()}}},h("div",{class:"card"},...kids,h("div",{style:"text-align:right;margin-top:12px"},h("button",{class:"btn",on:{click:()=>{m.remove();render()}}},"閉じる"))));document.body.append(m);return m}
+function smodeBox(){const box=h("div",{class:"smodes",role:"radiogroup","aria-label":"点数のつけ方"});
+  const draw=()=>box.replaceChildren(...SMODES.map(([k,t,d])=>h("button",{type:"button",role:"radio","aria-checked":String(smode()===k),class:"smode"+(smode()===k?" on":""),
+    on:{click:()=>{if(smode()===k)return;data.settings.mode=k;audit("点数のつけ方："+t);touch();draw();render()}}},h("b",{},t),h("small",{},d))));draw();return box}
 async function openSettings(){
   await flush();
   const hl=h("div",{},h("p",{class:"note"},"読み込み中…"));
   const m=modal(h("h2",{},"⚙ 設定"),
     h("h3",{style:"margin-top:10px"},"履歴（10分ごとに自動保存・最新"+HKEEP+"件）"),hl,
+    h("h3",{style:"margin-top:16px"},"点数のつけ方"),h("p",{class:"note"},"編集部・担当・総合点の点数の見せ方を選べます。BAD〜GODの評価はどれでもそのままです。"),smodeBox(),
     h("h3",{style:"margin-top:16px"},"総合点の重み"),h("p",{class:"note"},"2つのレバーを左右に動かして、出版社・編集部・担当のどれを重く見るかを決めます（合計100）。"),
     weightBar(),
     h("h3",{style:"margin-top:16px"},"バックアップと復元"),h("p",{class:"note"},"カルテ全体を1つのファイルにして、この端末に保存します。復元すると、そのファイルの内容に置き換わります（今の内容は履歴に残します）。"),
@@ -847,7 +860,7 @@ function openHelp(){
         ol(N(1,"連絡したときに押すと、返事が来るまでの時間を記録できます。")),
         ul("平均・中央値・いちばん遅い時間が自動で出ます。")),
       item("総合点の重み",im("k_h_weight.webp","総合点の重みのレバー"),
-        P("「⚙ 設定 → 総合点の重み」で、2つのレバーを動かして、出版社・編集部・担当のどれを重く見るかを決めます（合計100）。"))),
+        P("「⚙ 設定 → 総合点の重み」で、2つのレバーを動かして、出版社・編集部・担当のどれを重く見るかを決めます（合計100）。"),P("「⚙ 設定 → 点数のつけ方」で、加点方式・減点方式（100点／200点）・点数をつけない、から選べます。"))),
     group("🔁","担当替え・移籍・作品",
       item("前任・後任・移籍",im("k_h_move.webp","前任・後任と移籍"),
         ol(N(1,"登録ずみの編集者と、あとから前任・後任としてつなげます（別のレーベルや会社の人も選べます）。"),N(2,"担当が別の編集部や会社へ移ったときは「移す」。"),N(3,"担当が新しい人に替わったときは「＋ 後任の担当を新規登録」。前の人は「過去の担当」になります。"))),
