@@ -207,7 +207,7 @@ let MAIN="karte-main.json",HPRE="karte-hist-";const HKEEP=60,HEVERY=10*60*1000,S
 const PTYPES=["出版社","編集プロダクション","配信会社","個人","その他"];
 const LKINDS=["編集部","レーベル"];
 const LINKTYPES=["ホームページ","SNS"];
-const PCLOSE=["受領締め","稿料締め","掲載月末締め","自由入力"];
+const PCLOSE=["受領締め","校了締め","掲載月末締め","自由入力"];
 const PWHEN=["当月払い","翌月払い","翌々月払い","自由入力"];
 const EBT=["年1回","年2回","年3回","年4回","年6回","毎月"],EBN={"年1回":1,"年2回":2,"年3回":3,"年4回":4,"年6回":6};
 const HOLI=["営業日前倒し","当日","営業日後ろ倒し"];
@@ -326,6 +326,7 @@ function normLabel(l){l=stamp(obj(l));for(const k of ["name","kana","royPaper","
   l.royPaperBase=oneOf(l.royPaperBase,["price","net","none"],"price");l.royEbookBase=oneOf(l.royEbookBase,["price","net","none"],"price");
   const memo=x=>{l.termsMemo=(l.termsMemo?l.termsMemo+"\n":"")+x};
   if(str(l.paySite)){if(!l.payClose){l.payClose="自由入力";l.payCloseFree=l.paySite}else memo("支払い："+l.paySite);l.paySite=""}
+  if(l.payClose==="稿料締め")l.payClose="校了締め"; // 旧表記の読み替え
   l.payClose=oneOf(l.payClose,PCLOSE);l.payWhen=oneOf(l.payWhen,PWHEN);l.holiday=oneOf(l.holiday,HOLI);l.ebTimes=oneOf(l.ebTimes,EBT);
   l.ebDates=arr(l.ebDates).map(x=>({m:Math.max(0,Math.min(12,+x.m||0)),d:str(x.d)}));
   if(str(l.contract)&&!CONTRACT.includes(l.contract)){memo("契約："+l.contract);l.contract=""}l.contract=oneOf(l.contract,CONTRACT);
