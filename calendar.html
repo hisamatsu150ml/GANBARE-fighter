@@ -981,11 +981,18 @@ function renderMonth(){const y=view.y,m=view.m;const first=dn(y+"-"+pad(m+1)+"-0
       h("li",{},"📌 固定 → パソコンは付箋を右クリック（もう一度で解除）、スマホは原稿を開いて「📌 固定」")))]}
 
 function jobRange(o){const xs=o.units.filter(u=>u.s!=null);if(!xs.length)return null;return [Math.min(...xs.map(u=>u.s)),Math.max(...xs.map(u=>u.e))]}
-function renderJobs(){const list=[...PLAN.jobs.values()].sort((a,b)=>(dn(a.j.due)??1e9)-(dn(b.j.due)??1e9));const arch=data.jobs.filter(j=>j.archived);
+// 原稿リストの並べ方（この端末に記憶）：due＝〆切が早い順（〆切なしは最後）／title＝作品名順
+const JSORT_KEY="gf.cal.jsort.v1";let jsort=(()=>{try{return localStorage.getItem(JSORT_KEY)==="title"?"title":"due"}catch(e){return "due"}})();
+const byTitle=(a,b)=>jobName(a).localeCompare(jobName(b),"ja",{numeric:true});
+const jobCmp=(a,b)=>jsort==="title"?byTitle(a,b):((dn(a.due)??1e9)-(dn(b.due)??1e9))||byTitle(a,b);
+function sortBar(){return h("div",{class:"bar jsort",style:"margin:0 0 10px"},h("span",{class:"note"},"並べ方："),h("div",{class:"seg"},[["due","〆切が早い順"],["title","作品名順"]].map(([k,t])=>
+  h("button",{type:"button",class:jsort===k?"on":"",on:{click:()=>{jsort=k;try{localStorage.setItem(JSORT_KEY,k)}catch(e){}render()}}},t))))}
+function renderJobs(){const list=[...PLAN.jobs.values()].sort((a,b)=>jobCmp(a.j,b.j));const arch=data.jobs.filter(j=>j.archived);
   const nl=data.jobs.filter(j=>j.fid&&!j.archived).length;
-  const pend=data.jobs.filter(j=>!j.archived&&needDays(j));
+  const pend=data.jobs.filter(j=>!j.archived&&needDays(j)).sort(jobCmp);
   return [h("div",{class:"bar",style:"margin-bottom:10px"},h("button",{class:"btn pri",on:{click:()=>newJob()}},"＋ 原稿を追加"),h("button",{class:"btn",on:{click:importFighter}},"📥 進捗アプリから読み込む"),
       h("span",{class:"note"},"🔗 進捗アプリに連携中："+nl+"作品（進捗アプリは1人"+FMAX+"作品まで）。連携すると作品名と〆切が進捗アプリに入り、そちらで100%になるとここも完了になります。")),
+    sortBar(),
     pend.length?h("div",{class:"pend"},h("b",{},"✏ 日数が未記入の原稿（"+pend.length+"）"),h("p",{class:"note"},"日数を入れると、カレンダーに付箋で出ます。押して開き、工程ごとに日数を選んでください。"),
       pend.map(j=>h("button",{class:"jc",style:"--c:"+COLORS[j.color],on:{click:()=>openJob(j.id)}},h("div",{class:"nm"},jobName(j)),
         h("div",{class:"meta"},j.due?h("span",{},"〆切 ",h("b",{},mdw(dn(j.due)))):h("span",{},"〆切なし"),h("span",{},"未記入："+j.steps.filter(st=>st.unset&&!st.done&&!st.skip&&(!OPT.has(st.k)||st.on)).map(st=>SNAME[st.k]).join("・")),j.fid?h("span",{},"🔗 連携中"):null)))):null,
