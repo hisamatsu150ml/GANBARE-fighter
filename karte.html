@@ -276,23 +276,29 @@ async function boot(){
 
 /* ==== Googleドライブ（appDataFolder） ==== */
 let token=null,tokenExp=0,tokenClient=null;
+// Googleの鍵（アクセストークン、1時間ほどで切れる）を端末に覚えておく。リロード・ページ移動（カレンダー⇔カルテ）でも小窓を出さないため。進捗アプリのIDごと
+const TKEY="gf.gtoken.v1";
+const tmem={all(){try{const o=JSON.parse(localStorage.getItem(TKEY)||"{}");return o&&typeof o==="object"?o:{}}catch(e){return {}}},
+  save(){try{const o=this.all();for(const k in o)if(!o[k]||o[k].exp<Date.now())delete o[k];if(appUser&&token)o[appUser.uid]={t:token,exp:tokenExp};localStorage.setItem(TKEY,JSON.stringify(o))}catch(e){}},
+  clear(){try{const o=this.all();if(appUser)delete o[appUser.uid];localStorage.setItem(TKEY,JSON.stringify(o))}catch(e){}},
+  restore(){const v=appUser&&this.all()[appUser.uid];if(v&&v.t&&v.exp>Date.now()+60e3&&v.exp>tokenExp){token=v.t;tokenExp=v.exp;return true}return false}};
 class NeedAuth extends Error{}
 function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts)return res();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=res;s.onerror=()=>rej(new Error("gis"));document.head.append(s)})}
 function getToken(hint){return new Promise((res,rej)=>{
   tokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:SCOPE,callback:()=>{},...(hint?{hint}:{})}); // hint：前回のGoogleアカウント（アカウント選びを省く）
-  tokenClient.callback=r=>{if(r.error)return rej(new Error(r.error));if(!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))return rej(new Error("scope"));token=r.access_token;tokenExp=Date.now()+((+r.expires_in||3600)-120)*1000;res()};
+  tokenClient.callback=r=>{if(r.error)return rej(new Error(r.error));if(!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))return rej(new Error("scope"));token=r.access_token;tokenExp=Date.now()+((+r.expires_in||3600)-120)*1000;tmem.save();res()};
   tokenClient.error_callback=e=>rej(new Error(e&&e.type||"popup"));
   tokenClient.requestAccessToken({prompt:"",...(hint?{hint,login_hint:hint}:{})})})}
 async function api(method,url,body,ctype){
   if(!token||Date.now()>tokenExp)throw new NeedAuth();
   const r=await fetch(url,{method,headers:{Authorization:"Bearer "+token,...(ctype?{"Content-Type":ctype}:{})},body,cache:"no-store"});
-  if(r.status===401){token=null;throw new NeedAuth()}
+  if(r.status===401){token=null;tmem.clear();throw new NeedAuth()}
   if(!r.ok)throw new Error("drive "+r.status);return r}
 const DA="https://www.googleapis.com/drive/v3/files",DU="https://www.googleapis.com/upload/drive/v3/files";
 const gdrive={
   async signIn(hint){await loadGIS();await getToken(hint);try{return ((await (await api("GET",DA.replace("/files","/about")+"?fields=user(emailAddress)")).json()).user||{}).emailAddress||""}catch(e){return ""}},
   left:()=>token?tokenExp-Date.now():0,
-  async signOut(){if(token&&window.google)try{google.accounts.oauth2.revoke(token,()=>{})}catch(e){}token=null},
+  async signOut(){if(token&&window.google)try{google.accounts.oauth2.revoke(token,()=>{})}catch(e){}token=null;tmem.clear()},
   connected:()=>!!token&&Date.now()<tokenExp,
   async list(){let out=[],pt="";do{const j=await (await api("GET",DA+"?spaces=appDataFolder&pageSize=1000&orderBy=modifiedTime%20desc&fields=nextPageToken,files(id,name,modifiedTime)"+(pt?"&pageToken="+encodeURIComponent(pt):""))).json();out=out.concat(j.files||[]);pt=j.nextPageToken}while(pt);return out},
   async read(id){return (await api("GET",DA+"/"+id+"?alt=media")).text()},
@@ -426,16 +432,17 @@ const gmem={all(){try{const o=JSON.parse(localStorage.getItem(GKEY)||"{}");retur
   get(){return appUser&&this.all()[appUser.uid]||null},set(v){try{const o=this.all();if(v)o[appUser.uid]=v;else delete o[appUser.uid];localStorage.setItem(GKEY,JSON.stringify(o))}catch(e){}}};
 let autoArm=false,autoBusy=false,autoFail=false;
 const tokenLeft=()=>drive.left?drive.left():(drive.connected()?Infinity:0);
-function armAuto(){if(!data||!gmem.get()||autoFail||autoBusy)return;if(tokenLeft()>10*60e3)return;autoArm=true;if(drive===gdrive)loadGIS().catch(()=>{})}
+function armAuto(){if(!data||!gmem.get()||autoFail||autoBusy)return;if(drive===gdrive&&tmem.restore())acct();if(tokenLeft()>10*60e3)return;autoArm=true;if(drive===gdrive)loadGIS().catch(()=>{})}
 document.addEventListener("click",e=>{if(!autoArm||autoBusy)return;const t=e.target;if(t&&t.closest&&t.closest("input,textarea,select,[contenteditable],a[href],#acctw,#amenu"))return;
   autoArm=false;autoBusy=true;connect(true).finally(()=>{autoBusy=false})},true);
 setInterval(armAuto,60e3);
+let synced=false; // このページを開いてから、ドライブと1回合わせたか（開くたびに、ほかの端末の変更を読み込むため）
 async function connect(silent){
   $("#amenu").hidden=true;const mem=gmem.get();
   if(drive===gdrive&&!GOOGLE_CLIENT_ID){notice("管理者向け：karte.html の GOOGLE_CLIENT_ID が未設定です（README参照）。");return}
-  let mail="";try{mail=await drive.signIn(mem&&mem.email)}catch(err){if(silent===true){autoFail=true;offMsg();acct();return}notice(err.message==="gis"?"Googleのログイン部品を読み込めませんでした。通信を確認してください。":"Googleにログインできませんでした。もう一度お試しください。");acct();return}
+  let mail="";if(silent==="restore")mail=mem&&mem.email||"";else try{mail=await drive.signIn(mem&&mem.email)}catch(err){if(silent===true){autoFail=true;offMsg();acct();return}notice(err.message==="gis"?"Googleのログイン部品を読み込めませんでした。通信を確認してください。":"Googleにログインできませんでした。もう一度お試しください。");acct();return}
   autoFail=false;gmem.set({email:mail||(mem&&mem.email)||""});
-  if(mainId){status("保存中…");if(dirty)await flush();else status("Googleにつなぎ直しました");acct();return} // 途中でつなぎ直したとき：手元の変更を上げるだけ
+  if(mainId&&synced){status("保存中…");if(dirty)await flush();else status("Googleにつなぎ直しました");acct();return} // 途中でつなぎ直したとき：手元の変更を上げるだけ
   status("同期中…");
   try{const files=await drive.list();
     const hs=files.filter(f=>f.name.startsWith(HPRE)).map(f=>Date.parse(f.modifiedTime)).sort((a,b)=>b-a);lastHist=hs[0]||0;
@@ -447,8 +454,8 @@ async function connect(silent){
           notice("ドライブにあるカルテを読み込みました。\nこの端末で未同期だった内容は「⚙ 設定 → 履歴」に「競合」として残してあります。")}
         data=normData(unpack(await drive.read(main.id)));mainMod=main.modifiedTime;dirty=false}}
     else{if(!data.log.length)audit("カルテを作成");const r=await drive.create(MAIN,pack(data));mainId=r.id;mainMod=r.modifiedTime;dirty=false}
-    saveCache();status("保存済み "+fmtD(Date.now()).slice(11));render()}
-  catch(e){status("同期できませんでした（通信を確認）",true)}
+    synced=true;saveCache();status("保存済み "+fmtD(Date.now()).slice(11));render()}
+  catch(e){if(e instanceof NeedAuth&&silent==="restore"){status("");acct();armAuto();offMsg();return}status("同期できませんでした（通信を確認）",true)}
   acct()}
 function acct(){const on=drive.connected();const b=$("#acct");b.classList.toggle("on",on);
   b.setAttribute("aria-label",on?"Googleアカウント：接続中":"Googleアカウント：未接続");$("#tip").hidden=on||!data||(!!gmem.get()&&!autoFail);$("#acctw").hidden=!data}
@@ -464,7 +471,7 @@ const mount=(...k)=>{const a=$("#app");a.replaceChildren(...k.flat(9).filter(x=>
   const nav=a.querySelector(".secnav");if(!nav)return;a.querySelectorAll(".card[data-sec]").forEach((c,i)=>{const t=c.dataset.sec;if(!t)return;c.id="sec"+i;
     nav.append(h("button",{type:"button",on:{click:()=>{nav.hidden=true;const y=c.getBoundingClientRect().top+scrollY-70;scrollTo({top:y,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}}},(ICON[t]||"")+" "+t.replace(/（.*）/,"")))})};
 let edit=null; // 編集中：{id, draft, dirty}
-function openApp(){$("#bset").hidden=false;render();acct();armAuto();if(!drive.connected())offMsg()}
+function openApp(){$("#bset").hidden=false;render();acct();if(drive===gdrive&&gmem.get()&&tmem.restore())connect("restore");else armAuto();if(!drive.connected())offMsg()}
 function go(page,id){const doGo=()=>{dropNew();view.page=page;view.id=id||null;render();scrollTo(0,0)};
   if(edit&&edit.dirty)ask("編集中の内容が保存されていません。破棄して移動しますか？","破棄して移動").then(ok=>{if(ok)doGo()});else doGo()}
 function render(){if(!data)return;const p=view.page;
