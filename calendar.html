@@ -668,7 +668,9 @@ function plan0(){
       const left=st.left!==""&&!st.done?st.left:st.days;
       const u={j,st,par,i,p,np:subs.length>1?subs.length:0,key:par.k+(p?"#"+p:""),k:par.k,name:SNAME[par.k]+CIRC[p],light:par.light||par.side,side:par.side,gap:last?Math.round(par.gap*2):0,n:Math.max(1,Math.round(left*2)),slots:[],late:false};
       if(st.done){u.done=true;const z=dn(st.done),a=Math.min(dn(st.aS)??z,z);u.s=a*2;u.e=z*2+2}
-      else if(st.pinS&&st.pinE&&dn(st.pinE)>=dn(st.pinS)){u.fixed=true;u.moved=!!st.mv;u.s=dn(st.pinS)*2+(st.pinH.includes("p")?1:0);u.e=dn(st.pinE)*2+2-(st.pinH.includes("a")?1:0);if(u.e<=u.s)u.e=u.s+1}
+      else if(st.pinS&&st.pinE&&dn(st.pinE)>=dn(st.pinS)){u.fixed=true;u.moved=!!st.mv;u.s=dn(st.pinS)*2+(st.pinH.includes("p")?1:0);u.e=dn(st.pinE)*2+2-(st.pinH.includes("a")?1:0);if(u.e<=u.s)u.e=u.s+1;
+        // 固定したあとで日数を変えたとき：はじまりはそのまま、おわりを新しい日数に合わせる（pinN：固定したときの日数×2）
+        if(!st.pinN)st.pinN=u.n;else if(st.pinN!==u.n){let c=0,k=u.s;while(c<u.n&&k<u.s+4000){const m=mode(k);if(u.light?m!=="off":m==="full")c++;k++}u.e=k;setPin(st,u.s,u.e);st.pinN=u.n}}
       us.push(u)})});
     out.set(j.id,{j,units:chainOrder(us),late:false,over:false,warn:[]})}
   for(const [,o] of out)for(const u of o.units)if(u.fixed)for(let s=u.s;s<u.e;s++){if(mode(s)==="off"&&u.e-u.s>2)continue;take(s,u.light,u);u.slots.push(s)}
@@ -861,7 +863,7 @@ function overlapErr(u,sS,eS,delta){ // 半日単位（sS〜eS-1）。delta（半
     if(n>g*2)return nm+"の予備日は"+dd(g*2)+"なので、"+dd(n)+"ぶんは重ねられません。"}
   return null}
 // 固定の日にち（半日単位）。pinH：p＝午後から始める、a＝午前で終わる
-function setPin(st,sS,eS){st.pinS=ds(sS>>1);st.pinE=ds((eS-1)>>1);st.pinH=(sS&1?"p":"")+((eS-1)&1?"":"a")}
+function setPin(st,sS,eS){st.pinN=0;st.pinS=ds(sS>>1);st.pinE=ds((eS-1)>>1);st.pinH=(sS&1?"p":"")+((eS-1)&1?"":"a")}
 function unitOf(jid,key){const o=PLAN.jobs.get(jid);return o&&o.units.find(u=>u.key===key)}
 // 同じ原稿の順番を守る：前の工程より前には置けない（null 以外はエラー文）。後ろの工程にかぶるときは、後ろの工程ごと繰り下げる（〆切・配信日は動かさない。予備日はまたいでよい）
 function orderMove(u,sS,eS){const o=PLAN.jobs.get(u.j.id);if(!o)return {err:null,push:[]};const us=o.units;
@@ -892,7 +894,7 @@ function gapCands(a,b){const cand=[];
   return cand.sort((x,y)=>x[1].s-y[1].s)}
 function gapList(a,b,m){const cand=gapCands(a,b);
   return cand.length?[h("p",{class:"note"},"前倒しで入れられる作業です。選ぶと、その作業をこの日から入れます。"),
-      h("div",{class:"rows"},cand.map(([o,u,end])=>h("button",{class:"btn",style:"justify-content:flex-start;white-space:normal",on:{click:()=>{u.st.pinS=ds(a);u.st.pinE=ds(end);u.st.pinH="";u.st.mv=true;audit("隙間に入れる："+jobName(o.j)+" "+u.name);touch(o.j);m.remove();render();askCompact(o.j,u.st,a)}}},
+      h("div",{class:"rows"},cand.map(([o,u,end])=>h("button",{class:"btn",style:"justify-content:flex-start;white-space:normal",on:{click:()=>{u.st.pinN=0;u.st.pinS=ds(a);u.st.pinE=ds(end);u.st.pinH="";u.st.mv=true;audit("隙間に入れる："+jobName(o.j)+" "+u.name);touch(o.j);m.remove();render();askCompact(o.j,u.st,a)}}},
         h("span",{class:"ch"+(u.light?" lt":""),style:"--c:"+COLORS[o.j.color]+";display:inline-block;margin-right:6px"},SHORT[u.k]),jobName(o.j)+"："+u.name+"（"+(u.n/2)+"日・いまは "+mdw(u.s>>1)+"〜）"+(end>a?"→ "+md(a)+"〜"+md(end):""))))]
     :h("p",{class:"note"},"この空きに入れられる作業はありません。")}
 // 前倒しのあと：あとの予定を、いちばん早い空きに詰めなおす
@@ -1081,7 +1083,7 @@ async function markDone(j,u){const st=u.st,td=today();let dd=td;
 function pinStep(j,u){const st=u.st;const x={s:st.pinS||(u.s!=null?ds(u.s>>1):today()),e:st.pinE||(u.e!=null?ds((u.e-1)>>1):today())};
   const m=modal(h("h2",{},"📌 "+u.name+" の日にちを固定"),h("p",{class:"note"},"固定すると、ほかの予定が変わってもこの工程は動きません（自動で組み直すのは、ほかの工程だけ）。"),
     field("はじまり",dateSel(()=>x.s,v=>{x.s=v})),field("おわり",dateSel(()=>x.e,v=>{x.e=v})),
-    h("div",{class:"bar",style:"margin-top:12px"},h("button",{class:"btn pri",on:{click:()=>{if(dn(x.e)<dn(x.s)){notice("おわりは、はじまりより後にしてください。");return}let om={push:[]};{if(u){om=orderMove(u,dn(x.s)*2,dn(x.e)*2+2);if(om.err){notice(om.err);return}}const err=u&&overlapErr(u,dn(x.s)*2,dn(x.e)*2+2);if(err){notice(err);return}}applyPush(j,om.push,om.hold);st.pinS=x.s;st.pinE=x.e;st.pinH="";st.mv=false;audit("固定："+jobName(j)+" "+u.name);touch(j);m.remove();render()}}},"固定する"),
+    h("div",{class:"bar",style:"margin-top:12px"},h("button",{class:"btn pri",on:{click:()=>{if(dn(x.e)<dn(x.s)){notice("おわりは、はじまりより後にしてください。");return}let om={push:[]};{if(u){om=orderMove(u,dn(x.s)*2,dn(x.e)*2+2);if(om.err){notice(om.err);return}}const err=u&&overlapErr(u,dn(x.s)*2,dn(x.e)*2+2);if(err){notice(err);return}}applyPush(j,om.push,om.hold);st.pinN=0;st.pinS=x.s;st.pinE=x.e;st.pinH="";st.mv=false;audit("固定："+jobName(j)+" "+u.name);touch(j);m.remove();render()}}},"固定する"),
       st.pinS?h("button",{class:"btn",on:{click:()=>{st.pinS=st.pinE=st.pinH="";st.mv=false;touch(j);m.remove();render()}}},"固定をやめる（自動に戻す）"):null))}
 function leftStep(j,u){const st=u.st;const x={v:st.left===""?st.days:st.left};
   const m=modal(h("h2",{},"⏳ "+u.name+" の残り日数"),h("p",{class:"note"},"作業の途中で「あと何日かかりそうか」を入れると、今日から残りの日数で組み直します。"),
