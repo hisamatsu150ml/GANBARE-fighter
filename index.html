@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>try{var t=localStorage.getItem("mangaProgress.theme.v1");if(t&&t!=="sunset")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <meta name="theme-color" content="#d9582b">
 <meta name="color-scheme" content="light only">
 <style>
@@ -134,6 +134,7 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 }
 #foot{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
 #foot{gap:8px}#foot .btn{min-width:150px}
+@media (max-width:520px){#foot .btn{min-width:0;flex:1 1 0;max-width:150px;padding:8px 6px;font-size:13px}}
 #foot a.btn{text-decoration:none;color:var(--tx);display:inline-flex;align-items:center;justify-content:center}
 #help{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px}
 #help .panel{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:14px;width:100%;max-width:720px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35)}
@@ -219,7 +220,18 @@ p,li,td,th,label,h3,b,.head>*,.mini .l,.rwork,.note,.pct,.cd,.exp,.nm,.v,.mn,.mc
 :root[data-theme="robin"]{--bg:#81d8d0;--card:#ffffff;--tx:#141414;--sub:#1f4f4b;--line:#e3f1ef;--ac:#ff6b5b;--ac2:#ffb3aa;--bar:#eef6f5;--all:#141414;--all2:#8c8c8c;--ok:#3cbfb4;--ok2:#b4ebe6;--allok:#141414;--allok2:#8c8c8c;--dot:rgba(255,255,255,.22);--soft:#f2faf9;--inb:#d5ebe8;--head:#141414;--ontx:#ffffff}
 :root[data-theme="robin"] .card,:root[data-theme="robin"] .mcard,:root[data-theme="robin"] #help .panel{--sub:#7b8b89}
 #hbtns{position:relative;align-items:center}
-#themebtn{width:30px;height:30px;margin-right:12px;padding:0;border-radius:50%;border:2px solid var(--tx);flex:none;cursor:pointer;
+.appic{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:2px solid var(--tx);background:var(--card,#fff);font-size:19px;text-decoration:none;flex:none;box-shadow:2px 2px 0 var(--tx)}.appic[hidden]{display:none}
+.appic:hover{transform:translateY(-1px)}
+#appdlg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px}#appdlg[hidden]{display:none}
+#appdlg .panel{background:var(--card,#fff);color:var(--tx);border:2px solid var(--tx);border-radius:22px;box-shadow:4px 4px 0 var(--tx);max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:18px 20px}
+#appdlg h2{margin:0 0 6px;font-size:20px}#appdlg .arow{border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0}
+#appdlg .arow b{font-size:17px}#appdlg .arow p{margin:4px 0 8px;font-size:13px;color:var(--sub)}
+#appdlg .ach{display:flex;gap:8px;flex-wrap:wrap}#appdlg .ach .btn{margin:0}#appdlg .ach .btn.on{background:var(--ac);color:var(--ontx,#fff)}
+#hbtns #acts{display:none}#appdlg #acts{display:flex;gap:8px;flex-wrap:wrap}#appdlg #acts .btn{margin:0}#appdlg #acts [hidden]{display:none}
+#appdlg h3{margin:16px 0 4px;font-size:16px}
+#appdlg .opn{margin-top:8px;font-size:14px}#appdlg .opn a{color:var(--ac);font-weight:800}
+@media (max-width:560px){.appic{width:30px;height:30px;font-size:15px}#hbtns{flex-wrap:wrap;justify-content:flex-start;gap:4px}#hbtns .btn{padding:6px 7px;font-size:12px}}
+#themebtn{width:30px;height:30px;margin-left:4px;padding:0;border-radius:50%;border:2px solid var(--tx);flex:none;cursor:pointer;
   background:conic-gradient(var(--ac) 0 33%,var(--all) 0 66%,var(--card) 0);box-shadow:2px 2px 0 var(--tx)}
 #themepanel{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:250px;background:var(--card);color:var(--tx);border:2px solid var(--tx);border-radius:18px;box-shadow:4px 4px 0 var(--tx);padding:8px}
 #themepanel b{display:block;font-size:14px;padding:4px 8px 6px}
@@ -227,19 +239,21 @@ p,li,td,th,label,h3,b,.head>*,.mini .l,.rwork,.note,.pct,.cd,.exp,.nm,.v,.mn,.mc
 #themepanel button:hover,#themepanel button[aria-checked="true"]{background:var(--soft)}
 #themepanel .sw3{display:flex;flex:none}#themepanel .sw3 i{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(0,0,0,.35);margin-left:-5px}#themepanel .sw3 i:first-child{margin-left:0}
 #themepanel .ck{margin-left:auto;font-weight:800;color:var(--ac)}
-@media (max-width:560px){#themebtn{width:28px;height:28px;margin-right:8px}}
+@media (max-width:560px){#themebtn{width:28px;height:28px;margin-left:2px}}
 
+
+/* 小さい文字は太すぎるとつぶれて読みにくいので、少し細く（700） */
+.row.cnt .of small,.btn.sm,.note b{font-weight:700}
 </style>
 </head>
 <body>
 <main>
 <div class="topbar"><h1 class="logo"><svg viewBox="0 0 704 208" role="img" aria-label="GANBARE-FIGHTER"><use href="logo.svg#logo" width="704" height="208"/></svg></h1><div id="hbtns" hidden>
+    <a id="calicon" class="appic" href="calendar.html" title="原稿カレンダー" aria-label="原稿カレンダーを開く" hidden>📅</a><a id="karteicon" class="appic" href="karte.html" title="編集部カルテ" aria-label="編集部カルテを開く" hidden>📇</a>
+    <div id="acts"><button id="upg" class="btn" hidden>進捗を作る側に切り替える</button><button id="exp" class="btn">💾 バックアップ</button><button id="imp" class="btn">📂 復元</button><button id="out" class="btn">🚪 ログアウト</button></div>
+    <button id="setbtn" class="btn" type="button">⚙ 設定</button>
     <button id="themebtn" type="button" title="カラーテーマ" aria-label="カラーテーマを切り替える" aria-haspopup="true" aria-expanded="false"></button>
     <div id="themepanel" role="menu" hidden></div>
-    <button id="upg" class="btn" hidden>進捗を作る側に切り替える</button>
-    <button id="exp" class="btn">バックアップ</button>
-    <button id="imp" class="btn">復元</button>
-    <button id="out" class="btn">ログアウト</button>
     <input id="file" type="file" accept=".json,application/json" hidden></div></div>
 <div id="login" class="card login">
   <b>ログイン</b>
@@ -390,6 +404,8 @@ const workJson=w=>JSON.stringify([w.title,w.due,w.off,w.stages,Array.isArray(w.s
 const doneTs=w=>w.doneAt||lastTs(w);
 const contentJson=w=>JSON.stringify([w.title,w.due,w.off,w.stages]);
 
+// 原稿カレンダー用の「端末メモ」：自分の作品の完了状況を、この端末の localStorage に残す（Firebaseの読み取りを使わずに、カレンダーが完了を知るため）
+function fighterMemo(ws){if(!uid)return;try{const o={};for(const w of ws)o[w.id]={doneAt:w.doneAt||null,off:w.off,stages:w.stages,upd:+w.updated||0};localStorage.setItem("gf.fighter.memo.v1",JSON.stringify({uid,t:Date.now(),works:o}))}catch(e){}}
 async function cloudSave(){
   const {setDoc,deleteDoc}=FB.fs,ids=new Set();
   for(const w of model.works){
@@ -402,7 +418,7 @@ async function cloudSave(){
     }
   }
   for(const id of cloudIds)if(!ids.has(id)){await deleteDoc(wref("users",uid,"works",id));delete lastJson[id]}
-  cloudIds=ids;
+  cloudIds=ids;fighterMemo(model.works);
   await syncRooms();
 }
 async function syncGroup(g,force){
@@ -647,7 +663,7 @@ const fmtMD=ms=>{const d=new Date(ms);return (d.getMonth()+1)+"/"+d.getDate()};
 function limitPanel(){
   const box=h("div",{className:"card",style:"border-color:var(--ac)"});
   box.append(h("b",{},"登録できる作品は"+MAX_WORKS+"件までです"),
-    h("p",{className:"note"},"新しい作品を追加するには、過去の作品を削除してください。古い順に並べています。削除すると元に戻せないので、必要なら先に「バックアップ」をしてください。"));
+    h("p",{className:"note"},"新しい作品を追加するには、過去の作品を削除してください。古い順に並べています。削除すると元に戻せないので、必要なら先に「⚙ 設定」の「バックアップ」をしてください。"));
   for(const x of model.works.slice().sort((a,b)=>lastTs(a)-lastTs(b))){
     let arm=false;
     const btn=h("button",{className:"x del",style:"margin-left:auto",on:{click:()=>{
@@ -822,7 +838,7 @@ function enterViewer(){
   $("#who").textContent=myId+"（閲覧のみ）";$("#login").hidden=true;$("#app").hidden=false;$("#status").textContent="";
   $("#t1").hidden=true;$("#exp").hidden=true;$("#imp").hidden=true;$("#dname").hidden=true;$("#upg").hidden=false;
   $("#notice").textContent="※ 閲覧専用のアカウントです。共有パスワードを入力すると、共有されている進捗を見られます。";
-  tab(2);
+  tab(2);saveRole("viewer");applyApps();closeAppDlg();
 }
 function enterApp(){
   viewer=false;$("#t1").hidden=false;$("#exp").hidden=false;$("#imp").hidden=false;$("#upg").hidden=true;
@@ -831,6 +847,7 @@ function enterApp(){
   $("#notice").textContent="※ 登録した進捗データは、最終更新から"+EXPIRE_DAYS+"日で自動的に削除されます（編集すると、そこから90日に延びます）。";
   const dn=$("#dname");dn.hidden=!CLOUD;dn.value=store.names[myId]||"";
   tab(1);sweep();renderMine();
+  saveRole("editor");applyApps();const o=appPref();if(APPS.some(([k])=>!o[k]))appDialog(true); // まだ選んでいなければ聞く
 }
 function localLogin(id){
   id=id.trim();if(!id||id==="__proto__"||id==="constructor"||id.length>30){$("#uid").focus();return}
@@ -860,6 +877,7 @@ async function cloudAuth(signup){
 async function startCloud(u){
   if(myId&&uid===u.uid)return;
   uid=u.uid;myId=String(u.email||"").split("@")[0];
+  $("#calicon").hidden=$("#karteicon").hidden=$("#setbtn").hidden=true; // アカウントの種類がわかるまで出さない
   $("#login").hidden=true;$("#app").hidden=false;$("#who").textContent=myId;$("#status").textContent="読み込み中…";$("#mine").replaceChildren();
   let ws=[],note="",role=null;
   try{
@@ -889,7 +907,7 @@ async function startCloud(u){
       if(!alive(w)){FB.fs.deleteDoc(wref("users",uid,"works",d.id)).catch(()=>{});continue}
       ws.push(w);cloudIds.add(w.id);lastJson[w.id]=workJson(w);
     }
-    ws.sort((a,b)=>a.created-b.created);
+    ws.sort((a,b)=>a.created-b.created);fighterMemo(ws);
     if(!ws.length&&!store.migrated[myId]){
       const old=worksOf(store.members[myId]).filter(alive).filter(w=>!isBlank(w));
       if(old.length){ws=old;note="この端末に保存されていた進捗をクラウドへ移行しました。"}
@@ -975,10 +993,12 @@ const HELP=[
  ["h","3. 「みんなの進捗」タブ（共有）"],
  ["ul",["仲間と同じ共有パスワードを入力して「参加する」を押すと、同じパスワードの人同士の進捗が見えます。グループ名は自分用のメモです。参加したグループは記憶され、グループ名は「✎」でいつでも書き換えられます。","作品名や項目名などの文字は、Enter を押したとき（または入力欄から離れたとき）に保存され、仲間に反映されます。打っている途中の文字は送られません。","パスワードが違うグループを、5つまで追加できます。「このグループから抜ける」は、2回押すと実行されます。","作品ごとに、見せるグループを選べます。「自分の進捗」タブの「この作品の共有先」で、見せたいグループにチェックを入れます。","新しく作った作品は、どのグループにも共有されません。見せたい作品だけ、チェックを入れてください。","作品全体が100%になって7日たつと、その作品の共有先のチェックが自動ですべて外れ、「みんなの進捗」から消えます。もう一度チェックを入れれば、また共有できます（そのあとは、完成を理由には外れません）。","進捗が30日動いていない作品は、「グループから抜けた」とみなして、共有先のチェックが自動ですべて外れます。仲間の画面からも消えます。もう一度チェックを入れれば、そこから30日、また共有されます。","共有パスワードは、どこにも登録されていません。全員が抜ける（または全員の進捗が30日動かない）と、そのグループは空になり、同じパスワードで新しく使い始められます。","画面上の「表示名（任意）」に入れた名前が、仲間に表示されます（空なら ID）。一度入れると記憶され、別の端末でログインしても同じ名前になります。","共有される進捗は、共有パスワードで暗号化されます。共有パスワードは、長めにしてください。","ユーザー名は、各ボックスの上の黒い帯に大きく出ます。帯の右の「▲」を押すと縮み、作品名と全体のゲージだけの簡易表示になります。「▼」を押すと、工程別の進捗が出ます。縮めた状態は、この端末に記憶されます。"]],
  ["h","4. 閲覧専用アカウント"],
- ["ul",["新規登録のときに「閲覧のみ」を選ぶと作れます。「みんなの進捗」タブだけが使えます。","共有パスワードを入力して、グループに参加すると、共有されている進捗を見られます。パスワードは、進捗を共有している人に教えてもらってください。","「進捗を作る側に切り替える」を2回押すと、進捗を作るアカウントになります（元には戻せません）。"]],
+ ["ul",["新規登録のときに「閲覧のみ」を選ぶと作れます。「みんなの進捗」タブだけが使えます。","共有パスワードを入力して、グループに参加すると、共有されている進捗を見られます。パスワードは、進捗を共有している人に教えてもらってください。","「⚙ 設定」の中の「進捗を作る側に切り替える」を2回押すと、進捗を作るアカウントになります（元には戻せません）。"]],
  ["h","5. 自動削除のルール"],
- ["ul",["作品は、最終更新から90日で自動的に削除されます。","作品名・締切・項目・全体数・完了数・「作業なし」を変更すると、その日から90日に延びます。共有先のチェックを変えるだけでは延びません。","画面の「🗑 最終更新から90日で自動削除（月/日・あと○日）」で、残りの日数を確認できます。残り14日以内はオレンジ、3日以内は赤になります。","残したい作品は、削除される前に「バックアップ」をしてください。"]],
- ["h","6. 困ったとき"],
+ ["ul",["作品は、最終更新から90日で自動的に削除されます。","作品名・締切・項目・全体数・完了数・「作業なし」を変更すると、その日から90日に延びます。共有先のチェックを変えるだけでは延びません。","画面の「🗑 最終更新から90日で自動削除（月/日・あと○日）」で、残りの日数を確認できます。残り14日以内はオレンジ、3日以内は赤になります。","残したい作品は、削除される前に「⚙ 設定」→「バックアップ」をしてください。復元・ログアウトも「⚙ 設定」の中にあります。"]],
+ ["h","6. 原稿カレンダー・編集部カルテ"],
+ ["ul",["原稿カレンダー（📅）：〆切から逆算して、工程ごとの作業日を自動で組むカレンダーです。","編集部カルテ（📇）：出版社・編集部・担当編集さんの情報や評価を残す、自分用のメモ帳です。","「⚙ 設定」で、使う／使わないを選べます。「つかう」にすると、画面上部に 📅・📇 のボタンが出ます。","中身は、自分のGoogleドライブの「アプリ専用の隠しフォルダ」に保存され、だれにも共有されません。使い方は、それぞれの画面の右上の「？」を見てください。","閲覧専用アカウントでは使えません。"]],
+ ["h","7. 困ったとき"],
  ["table",[["症状","確認すること"],["ログインできない","IDに大文字・全角・スペースが入っていないか。パスワードの再設定はできません。"],["「そのIDはすでに使われています」","別のIDで登録するか、すでに自分のIDなら「ログイン」を押します。"],["「保存に失敗しました」","通信状況を確認して、ページを再読み込みします。直らなければ管理者に連絡します。"],["仲間の進捗が出ない","共有パスワードが全く同じか（大文字・小文字・全角・半角・スペース）、仲間がその作品の共有先にチェックを入れているか、仲間が作品名などを入力したかを確認します。"],["別の端末で使いたい","同じIDとパスワードでログインします。共有グループは、端末ごとにもう一度参加します。"]]]
 ];
 function helpBody(){
@@ -1036,6 +1056,36 @@ $("#themepanel").addEventListener("click",e=>e.stopPropagation());
 document.addEventListener("click",()=>{if(!$("#themepanel").hidden)closeThemes()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#themepanel").hidden)closeThemes()});
 {const m=document.querySelector('meta[name="theme-color"]');if(m&&curTheme()!=="sunset")m.content=getComputedStyle(document.documentElement).getPropertyValue("--ac").trim()}
+
+/* ---- 原稿カレンダー・編集部カルテ（つかう／いまはいい）---- */
+// 選んだ内容はこの端末に保存（localStorage）。サーバーには送らない
+const APPS_KEY="gf.apps.v1";
+const APPS=[["cal","📅","原稿カレンダー","calendar.html","〆切から逆算して、作業の予定を自動で組むカレンダー。"],["karte","📇","編集部カルテ","karte.html","出版社・編集部・担当編集さんの情報や評価を、自分用にまとめる図鑑。"]];
+function appPref(){try{const o=JSON.parse(localStorage.getItem(APPS_KEY)||"{}");return o&&typeof o==="object"?o:{}}catch(e){return {}}}
+function setAppPref(k,v){const o=appPref();o[k]=v;try{localStorage.setItem(APPS_KEY,JSON.stringify(o))}catch(e){}applyApps()}
+// 閲覧専用のアカウントは、カレンダー・カルテを使わない（ボタン・お知らせを出さない。⚙設定にはログアウトなどだけ出す）
+function applyApps(){const o=appPref();$("#calicon").hidden=viewer||o.cal!=="on";$("#karteicon").hidden=viewer||o.karte!=="on";$("#setbtn").hidden=false}
+// カレンダー・カルテが「閲覧専用か」を知るための端末メモ（Firebaseを読まずに判定するため）
+function saveRole(r){if(!uid)return;try{localStorage.setItem("gf.role.v1",JSON.stringify({uid,role:r}))}catch(e){}}
+function appDialog(first){let d=$("#appdlg");if(!d){d=h("div",{id:"appdlg"});d.addEventListener("click",e=>{if(e.target===d)closeAppDlg()});document.body.append(d)}
+  const draw=()=>{const o=appPref();
+    const rows=viewer&&!first?[]:APPS.map(([k,ic,name,url,desc])=>h("div",{className:"arow"},h("b",{},ic+" "+name),h("p",{},desc),
+      h("div",{className:"ach"},h("button",{type:"button",className:"btn"+(o[k]==="on"?" on":""),on:{click:()=>{setAppPref(k,"on");draw()}}},first?name+"をつかう":"つかう"),
+        h("button",{type:"button",className:"btn"+(o[k]==="off"?" on":""),on:{click:()=>{setAppPref(k,"off");draw()}}},first?"いまはいい":"つかわない")),
+      !first&&o[k]!=="on"?h("div",{className:"opn"},h("a",{href:url},ic+" "+name+"を開く")):null));
+    const done=APPS.every(([k])=>o[k]==="on"||o[k]==="off");
+    d.replaceChildren(h("div",{className:"panel",role:"dialog"},
+      h("h2",{},first?"✨ 新しい機能があります":"⚙ 設定"),
+      first?h("p",{className:"note"},"つかうものを選んでください。「つかう」にすると、画面の上にボタンが出ます。あとから「⚙ 設定」でいつでも変えられます。"):null,
+      !first&&!viewer?h("h3",{},"📅📇 ほかの機能"):null,
+      !first&&!viewer?h("p",{className:"note"},"「つかう」にすると、画面の上に📅・📇のボタンが出ます。「つかわない」のあいだも、ここから開けます。（この設定は、この端末に保存されます）"):null,
+      ...rows,
+      first?null:h("h3",{},"👤 アカウント・データ"),first?null:h("p",{className:"note"},viewer?"閲覧専用のアカウントです。":"バックアップは、作品のデータをファイルに保存します。復元で、そのファイルから戻せます。"),first?null:ACTS,h("div",{style:"text-align:right;margin-top:10px"},h("button",{type:"button",className:"btn",disabled:first&&!done,on:{click:closeAppDlg}},first?(done?"はじめる":"上で選んでください"):"閉じる"))))};
+  draw();d.hidden=false}
+const ACTS=$("#acts");$("#out").addEventListener("click",()=>closeAppDlg());
+function closeAppDlg(){const d=$("#appdlg");if(d)d.hidden=true}
+$("#setbtn").onclick=()=>appDialog(false);
+applyApps();
 
 /* ---- 起動 ---- */
 // 上部のボタン（バックアップ・ログアウト）は、ログイン後の画面が出ているときだけ表示する

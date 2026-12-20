@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://www.gstatic.com/firebasejs/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; connect-src https://www.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com/gsi/ https://firestore.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/; frame-src https://accounts.google.com/gsi/ https://ganbare-fighter.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>原稿カレンダー｜GANBARE-fighter</title>
+<meta name="claude:search" content="漫画原稿の〆切から逆算して、企画書・ネーム・作画などの工程を自動でカレンダーに並べるスケジュール管理ページ。工程ごとの日数・重さ・予備日をプリセットで登録し、休みや予定に合わせて自動で組み直す。月カレンダー、日ごとリスト、ガントチャート風の原稿一覧。">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>try{var t=localStorage.getItem("mangaProgress.theme.v1");if(t&&t!=="sunset")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap">
+<meta name="color-scheme" content="light only">
+<style>
+:root{--bg:#fff8ee;--card:#fff;--tx:#231d19;--sub:#857a71;--line:#efe6db;--ac:#f05a28;--ac2:#ffa47e;--bar:#f3ebe1;--ok:#20a46b;--ok2:#6fd6a4;--all:#2563eb;--all2:#8db5ff;--allok:#e0a100;--allok2:#f7d35e;--alltx:#a87000;--dot:#f3e2cf;--soft:#fdf8f2;--inb:#e6dccf;--head:#231d19;--ontx:#fff}
+:root[data-theme="sumi"]{--bg:#f6f5f2;--tx:#151515;--sub:#6f6f6a;--line:#e4e3de;--ac:#e0461f;--ac2:#f59a7f;--bar:#e9e8e3;--all:#151515;--all2:#8a8a86;--ok:#4f8a5b;--ok2:#a7cfae;--dot:#e3e2dc;--soft:#efeeea;--inb:#dcdbd5;--head:#151515}
+:root[data-theme="night"]{--bg:#1b1d26;--card:#262935;--tx:#f1efe9;--sub:#a6a3b3;--line:#363a4a;--ac:#ff7a45;--ac2:#ffb38f;--bar:#343849;--all:#6ea8ff;--all2:#a9caff;--ok:#3fcf8e;--ok2:#8ff0c0;--dot:#2a2d3a;--soft:#2e3240;--inb:#444a5e;--head:#0f1118;color-scheme:dark}
+:root[data-theme="marine"]{--bg:#e6f3ff;--tx:#0d2340;--sub:#5d7190;--line:#cfe3f7;--ac:#ff4b4b;--ac2:#ffa3a3;--bar:#d9e9f8;--all:#0b4fa0;--all2:#6f9fdd;--dot:#cde2f6;--soft:#eef6ff;--inb:#c4d9ef;--head:#0d2340}
+:root[data-theme="retro"]{--bg:#f3ead3;--tx:#33281f;--sub:#7a6b55;--line:#e4d8b8;--ac:#1f7a74;--ac2:#78c2bb;--bar:#e8dcc0;--all:#d48c00;--all2:#f2c35c;--dot:#e3d5b0;--soft:#f8f1df;--inb:#dccdaa;--head:#3b2f27}
+:root[data-theme="chocomint"]{--ok:#3fcf8e;--ok2:#8ff0c0;--bg:#2b1d16;--card:#3a2920;--tx:#f6ede4;--sub:#c0a898;--line:#4d382c;--ac:#5fe0c0;--ac2:#b0f2e2;--bar:#4a362a;--all:#ff9a62;--all2:#ffc9a8;--dot:#352419;--soft:#433026;--inb:#5c463a;--head:#1a110c;--ontx:#10241f;color-scheme:dark}
+:root[data-theme="robin"]{--bg:#81d8d0;--card:#ffffff;--tx:#141414;--sub:#1f4f4b;--line:#e3f1ef;--ac:#ff6b5b;--ac2:#ffb3aa;--bar:#eef6f5;--all:#141414;--all2:#8c8c8c;--ok:#3cbfb4;--ok2:#b4ebe6;--allok:#141414;--allok2:#8c8c8c;--dot:rgba(255,255,255,.22);--soft:#f2faf9;--inb:#d5ebe8;--head:#141414;--ontx:#ffffff}
+:root[data-theme="robin"] .card,:root[data-theme="robin"] .mcard,:root[data-theme="robin"] #help .panel{--sub:#7b8b89}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--tx);font:15px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-weight:500;background:var(--bg) radial-gradient(var(--dot) 1.2px,transparent 1.3px) 0 0/14px 14px;padding-bottom:env(safe-area-inset-bottom,0px)}
+main{max-width:860px;margin:0 auto;padding:16px}
+b,strong,h2,h3{font-weight:800}
+p,li,label,h2,h3,b,button,input,select,textarea,a,.note,.badge{transform:rotate(.03deg)}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:2px 0 14px}.tright{justify-self:end;display:flex;align-items:center;gap:8px}
+.pages{display:flex;gap:10px;justify-content:center}.pgbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:170px;padding:14px 22px;border:3px solid var(--tx);border-radius:16px;background:var(--ac);color:var(--ontx);font-size:18px;font-weight:800;text-decoration:none;box-shadow:4px 4px 0 var(--tx);transition:background-color .15s}.pgbtn:hover{background:color-mix(in srgb,var(--ac) 85%,#fff)}.pgbtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--tx)}.pgbtn:focus-visible{outline:3px solid var(--all);outline-offset:3px}
+@media (max-width:700px){.top{grid-template-columns:1fr auto}.pages{grid-column:1/-1;grid-row:2}.pgbtn{flex:1;max-width:320px;padding:11px 16px;font-size:16px}.top:has(#tip:not([hidden])) .pages{margin-top:66px}}
+.top h1{margin:0;font-size:20px;font-weight:800;min-width:0}
+.top h1.logo{display:flex;flex-direction:column;gap:2px}.top h1.logo svg{display:block;width:100%;max-width:270px;height:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:8px 14px;border:1.5px solid var(--tx);border-radius:999px;background:var(--card);color:var(--tx);font:inherit;font-weight:800;cursor:pointer;text-decoration:none;white-space:nowrap}
+.gobar{margin-top:18px;padding-top:14px;border-top:2px dashed var(--bar)}
+.btn.go{flex:1 1 220px;justify-content:center;padding:14px 18px;font-size:17px;background:#20a46b;color:#fff;border-radius:16px;box-shadow:3px 3px 0 var(--tx)}
+.btn.pri{background:var(--ac);color:var(--ontx);box-shadow:2px 2px 0 var(--tx)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.dang{border-color:#c62828;color:#c62828}
+.btn:active{transform:translate(2px,2px) rotate(.03deg);box-shadow:none}
+.btn[disabled]{opacity:.5;cursor:default}
+.card{background:var(--card);border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(60,35,15,.08);padding:18px;margin:0 0 14px}
+.note{color:var(--sub);font-size:13px}
+.warn{white-space:pre-line;border:1.5px solid var(--ac);border-radius:14px;padding:10px 14px;margin:10px 0;font-size:14px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--tx);background:var(--card);border:1.5px solid var(--inb);border-radius:12px;padding:8px 10px;min-width:0}
+textarea{width:100%;min-height:110px;resize:vertical}
+input[type=password],input.w,select.w{width:100%}
+label.f{display:block;font-size:13px;font-weight:800;color:var(--sub);margin:10px 0 3px}
+.status{font-size:12px;color:var(--sub);min-width:90px;text-align:right}
+.status.err{color:#c62828;font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{padding:5px 12px;border:2px solid var(--tx);background:var(--card);color:var(--tx);border-radius:999px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.chips button.on{background:var(--ac);color:var(--ontx);box-shadow:2px 2px 0 var(--tx)}
+.badge{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-right:6px;background:var(--soft);border:1.5px solid var(--inb);color:var(--tx);vertical-align:2px}
+.rows{display:grid;gap:8px}
+.r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--soft);border-radius:14px;padding:8px 10px}
+.r .grow{flex:1 1 160px}
+.x{border:0;background:transparent;color:var(--sub);font-size:18px;cursor:pointer;padding:4px 8px}
+.sum{display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 10px}
+.sum div{font-size:13px;color:var(--sub)}.sum b{display:block;font-size:20px;color:var(--tx)}
+h2{font-size:18px;margin:0 0 6px}h3{font-size:16px;margin:0 0 8px;color:var(--ac)}
+.center{max-width:460px;margin:40px auto}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
+.modal .card{width:100%;max-width:640px;max-height:88vh;overflow:auto;margin:0}
+.preview{background:#ffe9a8;color:#5a4300;text-align:center;font-size:12px;font-weight:800;padding:4px}
+.hist{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.hist span{flex:1}
+.hbtn{width:40px;height:40px;border-radius:50%;border:2px solid var(--tx);background:var(--card);color:var(--tx);font:inherit;font-size:20px;font-weight:900;cursor:pointer;flex:none;align-self:flex-start;padding:0}
+.hbtn:hover{background:var(--soft)}
+.help h3{margin:18px 0 6px;font-size:16px}.help ul{margin:4px 0;padding-left:1.3em}.help li{margin:3px 0}
+.help img{display:block;width:auto;max-width:100%;border-radius:12px;border:2px solid var(--line);margin:8px 0}
+.help details.hg{border:2px solid var(--tx);border-radius:16px;margin:10px 0;background:var(--card);overflow:hidden}
+.help details.hg>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:18px;font-weight:800;background:var(--soft)}
+.help details.hg>summary::-webkit-details-marker,.help details.hi>summary::-webkit-details-marker{display:none}
+.help details.hg>summary::after,.help details.hi>summary::after{content:"＋";margin-left:auto;font-weight:800;color:var(--ac)}
+.help details[open]>summary::after{content:"－"}
+.help .hic{font-size:22px}.help .hgb{padding:4px 14px 12px}
+.help details.hi{border-bottom:1px dashed var(--line)}.help details.hi:last-child{border-bottom:0}
+.help details.hi>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 4px;font-size:15px;font-weight:800}
+.help details.hi>summary::before{content:"▸";color:var(--ac)}.help details.hi[open]>summary::before{content:"▾"}
+.help .hb{padding:0 4px 12px;font-size:14px}.help .hb p{margin:6px 0}
+.help .hol{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}.help .hol li{display:flex;gap:8px;align-items:flex-start}
+.help .hn{flex:none;width:24px;height:24px;border-radius:50%;background:#ff2f6d;color:#fff;font:800 13px/24px sans-serif;text-align:center}
+.help .hdg{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin:8px 0;max-width:420px}.help .hc{height:26px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.help .hc.a{background:#2563eb;border-color:#2563eb}.help .hc.b{background:#93b4f5;border-color:#93b4f5}.help .hc.due{color:#e53935;border-color:#e53935}.help .hc.now{color:var(--ac);border-color:var(--ac)}
+.help .safe{background:color-mix(in srgb,var(--ok) 16%,var(--card));border:2px solid var(--ok);border-radius:14px;padding:10px 14px;font-weight:700}
+.pgbtn[hidden]{display:none}
+.acctw{position:relative;flex:none;align-self:flex-start}
+.tbtns{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}.tbtns .status{margin-right:auto;text-align:left}
+.acct{width:40px;height:40px;border-radius:50%;border:2px solid var(--tx);background:var(--card);color:var(--sub);cursor:pointer;padding:6px;position:relative;display:block}
+.acct svg{width:100%;height:100%;fill:currentColor}.acct i{position:absolute;right:-2px;top:-2px;width:12px;height:12px;border-radius:50%;background:#e53935;border:2px solid var(--card)}
+.acct.on{color:var(--ok)}.acct.on i{background:var(--ok)}
+.tip{position:absolute;right:-4px;top:calc(100% + 10px);z-index:30;width:min(230px,80vw);padding:10px 12px;border:2px solid var(--tx);border-radius:14px;background:var(--ac);color:var(--ontx);font:inherit;font-size:13px;font-weight:800;line-height:1.5;text-align:left;cursor:pointer;box-shadow:3px 3px 0 var(--tx);animation:pop .3s ease-out}
+.tip::before{content:"";position:absolute;right:14px;top:-9px;width:14px;height:14px;background:var(--ac);border-left:2px solid var(--tx);border-top:2px solid var(--tx);transform:rotate(45deg)}
+@keyframes pop{from{transform:translateY(-6px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.tip{animation:none}}
+.amenu{position:absolute;right:0;top:calc(100% + 8px);z-index:31;width:min(280px,88vw);padding:12px 14px;background:var(--card);border:2px solid var(--tx);border-radius:16px;box-shadow:4px 4px 0 var(--tx)}
+.amenu b{display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:2px solid var(--tx);border-radius:999px;background:var(--card);color:var(--tx);font:inherit;font-size:14px;font-weight:800;padding:7px 12px;cursor:pointer;min-height:38px}
+.seg button.on{background:var(--ac);color:var(--ontx);box-shadow:2px 2px 0 var(--tx)}
+.kv{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 14px;margin:8px 0}.kv dt{color:var(--sub);font-size:13px;font-weight:800}.kv dd{margin:0;overflow-wrap:anywhere}
+.dsel{display:inline-flex;flex-wrap:wrap;gap:4px}.dsel select{padding:7px 6px}
+select{max-width:100%}.r{min-width:0}.r>*{max-width:100%}.card{min-width:0;overflow-wrap:anywhere}
+.tabs2{display:flex;position:sticky;top:0;z-index:5;padding:6px 0;background:var(--bg)}
+.tabs2 button{flex:1;padding:9px;border:2px solid var(--tx);background:var(--card);color:var(--tx);font:inherit;font-weight:800;cursor:pointer;box-shadow:0 3px 0 var(--tx)}
+.tabs2 button:first-child{border-radius:999px 0 0 999px;border-right:0}.tabs2 button:last-child{border-radius:0 999px 999px 0}
+.tabs2 button.on{background:var(--ac);color:var(--ontx)}
+.chips button.past,.pastc{opacity:.55}
+.chk{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1.5px solid var(--inb);border-radius:999px;background:var(--soft);font-size:14px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--ac)}
+.card{margin:0 0 16px;padding:18px 18px 16px}
+.card>h3{display:flex;align-items:center;gap:8px;font-size:17px;color:var(--tx);margin:-2px 0 12px;padding-bottom:10px;border-bottom:2px dashed var(--line)}
+.card>h3 .ic{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--soft);font-size:16px;flex:none}
+.hero{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;background:var(--head) repeating-linear-gradient(-45deg,rgba(255,255,255,.06) 0 8px,transparent 8px 16px);color:#fff;border-radius:22px;padding:16px 18px;margin:0 0 6px;box-shadow:0 8px 24px rgba(60,35,15,.12)}
+.hpath{font-size:12px;opacity:.75;font-weight:800}.hname{font-size:22px;font-weight:800;line-height:1.3;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hb{font-size:12px;background:#fff;color:var(--head);border-radius:999px;padding:2px 10px}.hsub{font-size:13px;opacity:.85;margin-top:2px}.hero .stars{color:#ffd54a}
+.kv{background:var(--soft);border-radius:14px;padding:10px 14px}
+.tip{width:min(200px,70vw);font-size:12px;padding:8px 10px}
+@media (max-width:560px){.top .btn{padding:6px 9px;font-size:13px}}
+/* ==== カレンダー ==== */
+main{max-width:1080px}
+.logo2{display:flex;align-items:center;gap:10px}.logo2 svg{width:46px;height:46px;flex:none}
+.logo2 .t1{font-size:22px;line-height:1.1;font-weight:800}.logo2 .t2{font-size:10px;letter-spacing:.18em;color:var(--sub);font-weight:800}
+.pgbtn.sub{background:var(--card);color:var(--tx);min-width:120px}
+.tabs2{margin:0 0 12px}
+.pend{display:grid;gap:8px;margin:0 0 14px;padding:12px 14px;border:2px dashed var(--ac);border-radius:16px}.pend .note{margin:0}
+select.unset{border-color:var(--ac);color:var(--ac);font-weight:800}
+.dhead{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}.dhead h2{margin:0}.dsub{font-size:12px;font-weight:800;color:var(--sub);margin-top:2px}
+.dmode{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}.hp{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;border:1.5px solid var(--tx);white-space:nowrap;color:#231d19}.hp.full{background:#dff3e8}.hp.off{background:#fde8e1}.hp.light{background:#fff4d6}
+.dtabs{display:flex;gap:4px;border-bottom:2px solid var(--tx);margin:4px 0 12px;overflow-x:auto}.dtabs button{font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border:2px solid var(--tx);border-bottom:0;border-radius:12px 12px 0 0;background:var(--soft);color:var(--sub);cursor:pointer;white-space:nowrap}.dtabs button.on{background:var(--card);color:var(--tx);margin-bottom:-2px;padding-bottom:10px}
+.wkc{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);border-left:6px solid var(--c);margin:8px 0}.wkc.dn{opacity:.6}
+.wkc .wt{flex:1;min-width:0}.wkc b{font-size:15px}.wkc small{display:block;color:var(--sub);font-size:12px}.wtag{font-size:11px;font-weight:800;background:color-mix(in srgb,var(--c) 15%,var(--card));color:var(--c);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.dline{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:800;margin:6px 0;padding:6px 10px;border-radius:10px;background:var(--soft)}.dline.due{color:#e53935}.dline.rel{color:#2563eb}.dline b{color:var(--tx)}
+.evcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border:2px solid var(--tx);border-radius:16px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer;box-shadow:0 3px 0 var(--tx)}
+.evcard.k-off{background:#fde8e1}.evcard.k-light{background:#fff4d6}.evcard.k-none{background:#e6efff}
+.evcard .eic{font-size:28px;line-height:1}.evcard .etx{flex:1;display:grid;gap:2px}.evcard b{font-size:19px;font-weight:800}.evcard small{font-size:13px;color:#5a4a3f}
+.evcard .eed{font-size:13px;font-weight:800;border:2px solid var(--tx);border-radius:999px;padding:4px 10px;background:#fff;white-space:nowrap;color:#231d19}.evcard b{color:#231d19}
+.parts{grid-column:1/-1;display:grid;gap:6px;margin:4px 0 0 12px}.prow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;border-left:3px solid var(--line);background:var(--soft);border-radius:10px}.prow.dn{opacity:.6}.prow .pn{font-size:18px}.prow .sp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1}
+.fbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:-4px 0 10px;font-size:13px;opacity:.85}
+.alert{display:block;width:100%;text-align:left;border:2px solid #c62828;background:color-mix(in srgb,#e53935 12%,var(--card));color:#e53935;border-radius:16px;padding:10px 14px;margin:0 0 12px;font:inherit;font-weight:800;cursor:pointer}
+.alert small{display:block;font-weight:500}
+.mhead{display:flex;align-items:center;gap:8px;margin:0 0 8px}.mhead h2{margin:0 2px;font-size:20px;white-space:nowrap}
+.mnav{min-width:56px;height:48px;padding:0 14px;border:2px solid var(--tx);border-radius:14px;background:var(--card);color:var(--tx);font:inherit;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 var(--tx);touch-action:manipulation}.mnav:active{transform:translateY(2px);box-shadow:0 1px 0 var(--tx)}
+@media (max-width:560px){.mhead{gap:6px}.mhead h2{font-size:18px}.mnav{min-width:50px;height:46px;padding:0 10px}}
+.howbox{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--soft);font-size:13px}.howbox ul{margin:4px 0 0;padding-left:1.2em}.howbox li{margin:2px 0}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wh{text-align:center;font-size:12px;font-weight:800;color:var(--sub)}.cal .wh.su{color:#c62828}.cal .wh.sa{color:#1565c0}
+.dc{min-height:104px;background:var(--card);border:0;border-radius:12px;padding:4px;text-align:left;font:inherit;color:var(--tx);cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0;box-shadow:0 2px 6px rgba(60,35,15,.06);position:relative}
+.dc.out{opacity:.4}.dc.off{background:repeating-linear-gradient(-45deg,var(--bar) 0 6px,var(--soft) 6px 12px)}.dc.light{background:linear-gradient(var(--soft),var(--soft))}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3a2a1a;color:#fff;padding:10px 16px;border-radius:14px;font-weight:800;z-index:80;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.dc.today{background:color-mix(in srgb,#ffd84a 30%,var(--card))}.dc.today.off,.dc.today.light{background:linear-gradient(color-mix(in srgb,#ffd84a 30%,transparent),color-mix(in srgb,#ffd84a 30%,transparent)),repeating-linear-gradient(-45deg,var(--bar) 0 6px,var(--soft) 6px 12px)}
+.dc .dn{font-size:13px;font-weight:800;display:flex;align-items:center;gap:4px;min-width:0}.dc .dn.su{color:#c62828}.dc .dn.sa{color:#1565c0}
+.dc .hn{font-size:9px;color:#c62828;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc .lm{font-size:9px;color:var(--sub);font-weight:800;margin-left:auto}
+.dc.sel{outline:3px solid var(--all);outline-offset:-3px;background:color-mix(in srgb,var(--all) 14%,var(--card))}
+.dc{user-select:none}
+.dc.tgt{outline:3px dashed var(--ac);outline-offset:-3px;background:color-mix(in srgb,var(--ac) 12%,var(--card))}
+.dc.tgt.tgtam{background:linear-gradient(to right,var(--card) 50%,color-mix(in srgb,var(--ac) 22%,var(--card)) 50%)}.dc.tgt.tgtpm{background:linear-gradient(to right,color-mix(in srgb,var(--ac) 22%,var(--card)) 50%,var(--card) 50%)}
+.ch.grab{cursor:grab;touch-action:none}
+.dc.ov{box-shadow:inset 0 0 0 2px #e53935}
+.ch{display:block;font-size:11px;line-height:1.35;border-radius:6px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;border:1.5px solid var(--c);background:var(--c);color:#fff}
+.ch.lt{background:color-mix(in srgb,var(--c) 16%,var(--card));color:var(--tx);font-weight:500}
+.ch.late{box-shadow:0 0 0 2px #e53935}
+.ch.done{opacity:.45;text-decoration:line-through}
+.ch.due{background:#c62828;border-color:#c62828;color:#fff}.ch.rel{background:var(--card);border-color:#1565c0;color:#1565c0}.ch.ev{background:var(--soft);border:1.5px dashed var(--sub);color:var(--tx);font-weight:500}
+.calw{display:grid;gap:4px}.wk7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0 4px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:4px;row-gap:3px;min-height:112px;padding-bottom:6px}
+.week .dc{min-height:0;z-index:0}
+.nt{position:relative;z-index:1;display:flex;align-items:center;gap:4px;min-width:0;margin:0 3px;padding:3px 7px 3px 9px;font-size:11px;line-height:1.3;font-weight:800;white-space:nowrap;overflow:hidden;
+  background:color-mix(in srgb,var(--c,#888) 30%,var(--card));color:var(--tx);border-left:5px solid var(--c,#888);border-radius:2px 8px 2px 2px;box-shadow:1px 2px 0 rgba(0,0,0,.12),0 3px 6px rgba(60,35,15,.12)}
+.nt::after{content:"";position:absolute;right:0;top:0;border-width:0 8px 8px 0;border-style:solid;border-color:var(--bg) var(--bg) color-mix(in srgb,var(--c,#888) 55%,#fff) color-mix(in srgb,var(--c,#888) 55%,#fff)}
+.nt b{font-weight:800;overflow:hidden;text-overflow:ellipsis}.nt span{font-weight:500;flex:none}.nt span.ep{font-weight:700}
+.nt.lt{background:color-mix(in srgb,var(--c,#888) 32%,var(--card));border-left-width:4px;font-size:10px;padding:1px 6px 1px 7px}
+.nt.hv{background:var(--c,#888);color:#fff;border-left-color:color-mix(in srgb,var(--c,#888) 60%,#000);text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.nt.hv::after{border-color:var(--bg) var(--bg) color-mix(in srgb,var(--c,#888) 55%,#000) color-mix(in srgb,var(--c,#888) 55%,#000)}
+.nt.cont{border-left-style:dashed}
+.nt.sd{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--c,#888) 22%,var(--card)) 0 6px,var(--card) 6px 12px);border-style:dashed;border-width:1.5px 1.5px 1.5px 4px;border-color:var(--c,#888)}.ch.sd{border-style:dashed}
+.nt.late{box-shadow:0 0 0 2px #e53935,1px 2px 0 rgba(0,0,0,.12)}.nt.done{opacity:.45;text-decoration:line-through}
+.nt.due{--c:#c62828;background:#c62828;color:#fff;border-left-color:#8e1c1c}.nt.rel{--c:#1565c0;background:#e3f0ff;color:#0d47a1}.nt.ev{--c:#9e9e9e;background:repeating-linear-gradient(-45deg,#f4f1ec 0 5px,#fbf9f5 5px 10px);color:#4e4740;font-weight:500}
+/* 〆切・配信日・休みや予定は動かないので、付箋ではなく「カレンダーに書き込んだ文字」の見た目 */
+.nt.due,.nt.rel,.nt.ev{box-shadow:none;border:0;border-radius:0;background:transparent;padding:1px 4px;margin:0 2px}
+.nt.due::after,.nt.rel::after,.nt.ev::after{display:none}
+.nt.due{color:#c62828;border-bottom:2.5px solid #c62828}.nt.rel{color:#1565c0;border-bottom:2px solid #1565c0}
+.nt.ev{color:#5d554e;border-top:1.5px dashed #a89f96;border-bottom:1.5px dashed #a89f96}
+.nt.ev{color:var(--tx);font-weight:700;border-top-color:var(--sub);border-bottom-color:var(--sub)}
+:root[data-theme="night"] .nt.sd,:root[data-theme="chocomint"] .nt.sd{background:repeating-linear-gradient(-45deg,rgba(255,255,255,.13) 0 3px,transparent 3px 10px),color-mix(in srgb,var(--c,#888) 40%,var(--card));border-color:color-mix(in srgb,var(--c,#888) 55%,#fff);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+:root[data-theme="night"] .nt.ev,:root[data-theme="chocomint"] .nt.ev{background:rgba(255,255,255,.08);border-radius:4px}
+:root[data-theme="night"] .nt.due,:root[data-theme="chocomint"] .nt.due{color:#ff7b7b;border-bottom-color:#ff7b7b}
+:root[data-theme="night"] .nt.rel,:root[data-theme="chocomint"] .nt.rel{color:#7fb8ff;border-bottom-color:#7fb8ff}
+:root[data-theme="night"] .dc .hn,:root[data-theme="chocomint"] .dc .hn,:root[data-theme="night"] .dc .dn.su,:root[data-theme="chocomint"] .dc .dn.su{color:#ff7b7b}
+:root[data-theme="night"] .dc .dn.sa,:root[data-theme="chocomint"] .dc .dn.sa{color:#7fb8ff}
+.nt.grab,.nt.done{padding-top:8px;padding-bottom:8px;font-size:12px}.nt.grab.lt,.nt.done.lt{padding-top:5px;padding-bottom:5px;font-size:11px}
+@media (max-width:700px){.nt.grab,.nt.done{padding-top:5px;padding-bottom:5px;font-size:10px}.nt.grab.lt,.nt.done.lt{padding-top:3px;padding-bottom:3px;font-size:9px}}
+.nt.grab{cursor:grab;touch-action:none}.nt.grab:hover{filter:brightness(1.04);transform:translateY(-1px) rotate(-.4deg)}
+@media (max-width:700px){.week{min-height:84px}.nt{font-size:9px;padding:1px 4px 1px 5px;margin:0 1px;border-left-width:3px}.nt .jt{display:none}.nt::after{display:none}}
+.lstack{display:flex;flex-direction:column;gap:2px}.lstack.ov .ch.lt{margin-top:-5px}.lstack.ov .ch.lt:first-child{margin-top:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--sub);margin:10px 0}.legend span{display:inline-flex;align-items:center;gap:4px}.legend .ch{display:inline-block;width:42px}
+@media (max-width:700px){.dc{min-height:78px;padding:3px 2px;border-radius:8px}.ch{font-size:9px;padding:0 2px;border-radius:4px}.dc .hn,.dc .lm,.dc .jt{display:none}.cal{gap:2px}}
+.ag{display:grid;gap:8px}.agd{display:grid;grid-template-columns:86px 1fr;gap:10px;background:var(--card);border-radius:14px;padding:8px 12px;box-shadow:0 2px 6px rgba(60,35,15,.06);cursor:pointer;border:0;font:inherit;color:var(--tx);text-align:left}
+.agd .d{font-weight:800}.agd .d small{display:block;font-weight:500;color:var(--sub);font-size:11px}.agd .its{display:flex;flex-wrap:wrap;gap:4px}.agd .ch{font-size:12px;padding:2px 8px}
+.agd.off{background:var(--soft)}.agd.today{background:color-mix(in srgb,#ffd84a 30%,var(--card))}
+.jc{display:block;width:100%;text-align:left;background:var(--card);border:0;border-left:8px solid var(--c);border-radius:16px;padding:12px 16px;box-shadow:0 6px 18px rgba(60,35,15,.08);cursor:pointer;color:var(--tx);font:inherit}
+.jtopbar{justify-content:flex-end;gap:8px;margin-bottom:10px;position:sticky;top:-18px;z-index:3;background:var(--card);padding:6px 0}
+.jhero{grid-template-columns:1fr auto}.hchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hchip{font:inherit;font-size:12px;font-weight:800;color:#fff;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.75);border-radius:999px;padding:4px 11px;cursor:pointer}
+.hchip:hover{background:rgba(255,255,255,.3)}.hchip.on{background:#fff;color:var(--c,var(--head))}
+.modal .card.big .card.jpanel{border:2px solid var(--c,var(--ac));margin-top:10px}
+.jtl{position:relative;height:62px;margin:6px 0 2px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 28px);border-radius:8px}
+.jb{position:absolute;top:6px;height:26px;border-radius:5px;background:var(--c);color:#fff;font-size:11px;font-weight:800;padding:5px;white-space:nowrap;overflow:hidden;min-width:6px;box-shadow:1px 1px 0 rgba(0,0,0,.15)}
+.jb.lt{top:36px;height:20px;padding:2px 5px;background:color-mix(in srgb,var(--c) 32%,var(--card));color:var(--tx)}
+.jb.dn{opacity:.35}.jb.late{box-shadow:0 0 0 2px #e53935}
+.jtoday{position:absolute;top:0;bottom:0;width:3px;background:#e0a100;border-radius:2px}
+.jdue{position:absolute;top:0;bottom:0;border-left:3px solid #c62828}.jdue span{position:absolute;top:-3px;right:4px;color:#c62828;font-size:11px;font-weight:900;white-space:nowrap}
+.jdates{position:relative;height:16px;font-size:10px;color:var(--sub)}.jdates span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.jstep{border-bottom:1.5px dashed var(--line)}.jstep.open{border:2px solid var(--c,var(--ac));border-radius:14px;background:var(--card);margin:6px 0;padding:0 10px 10px}
+.jrow{display:grid;grid-template-columns:18px minmax(90px,auto) 1fr auto 16px;align-items:center;gap:6px 12px;padding:10px 4px;cursor:pointer}
+.jstep.dn .jrow{cursor:default}.jrow .snt{font-size:17px;font-weight:900}.jstep.dn .snt{text-decoration:line-through;color:var(--sub)}.jstep.zero .jrow{opacity:.5}
+.jw{font-size:13px;font-weight:700}.jrow .sp,.prow .sp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;font-size:12px;margin-left:auto}
+.jdot{width:16px;height:16px;border-radius:50%;background:var(--c);border:2px solid var(--tx)}.jdot.lt{background:color-mix(in srgb,var(--c) 35%,var(--card))}
+.jcar{color:var(--sub);font-size:12px}.jed{padding:4px 2px 2px}.jstep .parts{margin:0 0 10px 30px}
+.pill.now{background:#fff0c2;color:#8a5a00}
+.jopt{margin-top:10px;gap:10px}.jopt>.bar{margin:0!important}
+.jact2{justify-content:flex-end;gap:10px;margin-top:12px}
+@media (max-width:560px){.jrow{grid-template-columns:16px 1fr auto 14px}.jrow .jw{grid-column:2/-1;grid-row:2}.jrow .sp{grid-column:2/-1;justify-content:flex-start;margin-left:0}.jrow .jcar{grid-column:4;grid-row:1}.jhint{display:block;margin-top:2px}.jrow .jw{grid-row:2}.jrow .sp,.jrow>.note{grid-row:3}.jstep .parts{margin-left:8px}}
+.modal .card.big{max-width:920px;max-height:92vh}.modal .card.big .card{max-width:none;max-height:none;overflow:visible;background:var(--soft);box-shadow:none}.modal.jobm{z-index:40}
+.jc{cursor:default}.jopen{display:block;width:100%;text-align:left;border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer}
+.flink{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}.flink .seg button{padding:5px 12px;min-height:34px;font-size:13px}
+.jc .nm{font-size:17px;font-weight:800}.jc .meta{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--sub)}
+.jc .meta b{color:var(--tx)}.jc .bad{color:#c62828;font-weight:800}
+.gantt{display:flex;gap:2px;margin-top:8px;height:12px}.gantt i{display:block;border-radius:4px;background:var(--c)}.gantt i.lt{opacity:.45}.gantt i.dn{opacity:.2}
+.srow{display:grid;grid-template-columns:minmax(110px,1.1fr) auto auto auto;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.srow .sn{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-weight:800}.srow .snt{font-size:21px;letter-spacing:.02em}.srow .sn .note{font-weight:500}
+.jact{justify-content:center;gap:12px;margin-top:14px}.jact .btn{font-size:16px;padding:12px 22px;min-width:200px}.srow .sp{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.srow.dn .snt{text-decoration:line-through;color:var(--sub)}.srow.zero{opacity:.5}
+.srow .lab{font-size:11px;color:var(--sub);font-weight:800;display:block}
+.srow .seg button{padding:5px 10px;min-height:34px;font-size:13px}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:800;background:var(--soft);border:1.5px solid var(--inb)}
+.pill.late{background:#ffebee;border-color:#e53935;color:#c62828}.pill.ok{background:#e8f5e9;border-color:#66bb6a;color:#1b5e20}.pill.pin{background:#fff8e1;border-color:#e0a100}
+@media (max-width:560px){.srow{grid-template-columns:1fr 1fr}.jact .btn{width:100%}}
+.wrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}.wrow>b{min-width:44px}
+.mrow{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
+.ccol{display:flex;gap:6px;flex-wrap:wrap}.ccol button{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;background:var(--c)}.ccol button.on{border-color:var(--tx)}
+.hero{background:var(--c,var(--head))}
+
+/* ==== 細めのコマ割り（2026-12 AB-2案）：マス＝細めの黒枠のコマ、付箋はまっすぐ（重い＝ぬり、軽い＝白に色の線）、今日＝日付に黄色い丸、〆切＝フキダシのスタンプ ==== */
+.week{column-gap:5px;row-gap:3px;padding-bottom:7px}
+.week .dc{border:2px solid var(--tx);border-radius:6px;box-shadow:none}
+.dc .dn{font-family:"Anton","Impact",sans-serif;font-weight:400;font-size:18px;letter-spacing:.02em;line-height:1.1}
+.dc .dn .hn,.dc .dn .lm{font-family:"M PLUS Rounded 1c",sans-serif;letter-spacing:0}
+.dc.light{background:radial-gradient(color-mix(in srgb,var(--tx) 16%,transparent) 1px,var(--card) 1.3px) 0 0/8px 8px}
+.dc.off{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--tx) 10%,var(--card)) 0 3px,var(--card) 3px 10px)}
+.dc.today{box-shadow:none;background:var(--card)}
+.dc.today.light{background:radial-gradient(color-mix(in srgb,var(--tx) 16%,transparent) 1px,var(--card) 1.3px) 0 0/8px 8px}
+.dc.today.off{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--tx) 10%,var(--card)) 0 3px,var(--card) 3px 10px)}
+.dc.today .dd{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 3px;border-radius:50%;background:#ffd84a;border:2px solid #231d19;color:#231d19;font-size:16px}
+.dc.out{opacity:.35}
+.nt.grab,.nt.done{border-radius:6px;box-shadow:none}
+.nt.grab:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.nt.grab::after,.nt.done::after{display:none}
+.nt.hv{border:2px solid #231d19;border-left-width:2px}
+.nt.lt:not(.sd){background:#fff;color:#231d19;border:2px solid var(--c,#888);border-left-width:7px;text-shadow:none}
+:root[data-theme="night"] .nt.lt:not(.sd),:root[data-theme="chocomint"] .nt.lt:not(.sd){background:var(--card);color:var(--tx)}
+:root[data-theme="night"] .nt.hv,:root[data-theme="chocomint"] .nt.hv{border-color:rgba(255,255,255,.55)}
+.nt.late{box-shadow:0 0 0 2.5px #e53935}
+.nt.due{background:#c62828;color:#fff;border:2.5px solid var(--tx);border-radius:14px 14px 14px 3px;padding:2px 9px;font-weight:900;transform:rotate(3deg);margin:0 4px;box-shadow:2px 2px 0 var(--tx)}
+:root[data-theme="night"] .nt.due,:root[data-theme="chocomint"] .nt.due{color:#fff;background:#e53935}
+.legend .nt.due{transform:none}
+@media (max-width:700px){.week{column-gap:3px}.week .dc{border-width:1.5px;border-radius:4px}.dc .dn{font-size:14px}.dc.today .dd{min-width:22px;height:22px;font-size:13px;border-width:1.5px}.nt.lt:not(.sd){border-left-width:4px;border-width:1.5px}.nt.hv{border-width:1.5px}.nt.due{padding:1px 4px;border-width:1.5px}}
+/* 原稿詳細のミニ予定表：背景を白っぽく */
+.jtl{background:repeating-linear-gradient(90deg,#e6ddd0 0 1px,transparent 1px 28px),#fff;border:1.5px solid #e6ddd0}
+
+/* 小さい文字は太すぎるとつぶれて読みにくいので、少し細く（700） */
+label.f,.badge,.help .hn,.help .hc,.tip,.kv dt,.hpath,.dsub,.hp,.wtag,.dline,.evcard .eed,.cal .wh,.dc .hn,.dc .lm,.ch,.nt,.hchip,.jb,.jdue span,.srow .lab,.pill,.btn.sm,.seg button,.note b,.legend,.jw,.dtabs button,.nt b,.nt .ep,.nt.due,.status,small.note{font-weight:700}
+</style>
+</head>
+<body>
+
+<main>
+  <div class="top">
+    <h1 class="logo"><svg viewBox="0 0 813 300" role="img" aria-label="GENKOU CALENDAR 原稿カレンダー"><g transform="translate(6 14) rotate(-6 115 125)">
+ <rect x="14" y="34" width="196" height="196" rx="18" fill="#231d19"/><rect x="24" y="44" width="176" height="176" rx="12" fill="#fff"/><rect x="24" y="44" width="176" height="44" fill="#231d19"/>
+ <rect x="54" y="16" width="16" height="44" rx="8" fill="#f05a28" stroke="#231d19" stroke-width="6"/><rect x="154" y="16" width="16" height="44" rx="8" fill="#f05a28" stroke="#231d19" stroke-width="6"/>
+ <path transform="translate(40 -8) scale(.8)" d="M150 104l22-6-8 22 18-2-34 40 10-30-18 2z" fill="#e0a100" stroke="#231d19" stroke-width="5" stroke-linejoin="round"/>
+ <path transform="translate(62.8 196)" d="M23.6328125 0.9765625Q12.255859375 0.9765625 7.080078125 -5.029296875Q1.904296875 -11.03515625 1.904296875 -23.14453125V-32.12890625H19.53125V-23.095703125Q19.53125 -19.677734375 20.3857421875 -17.3095703125Q21.240234375 -14.94140625 24.21875 -14.94140625Q27.24609375 -14.94140625 28.076171875 -17.5048828125Q28.90625 -20.068359375 28.90625 -25.87890625V-28.02734375Q28.90625 -32.470703125 27.4169921875 -35.791015625Q25.927734375 -39.111328125 21.58203125 -39.111328125Q21.044921875 -39.111328125 20.6298828125 -39.0869140625Q20.21484375 -39.0625 19.921875 -39.013671875V-54.443359375Q24.365234375 -54.443359375 26.708984375 -56.4208984375Q29.052734375 -58.3984375 29.052734375 -63.037109375Q29.052734375 -70.3125 24.853515625 -70.3125Q22.119140625 -70.3125 21.1669921875 -68.1884765625Q20.21484375 -66.064453125 20.21484375 -62.79296875V-60.205078125H2.44140625Q2.392578125 -60.791015625 2.3681640625 -61.62109375Q2.34375 -62.451171875 2.34375 -63.232421875Q2.34375 -75.048828125 7.861328125 -80.56640625Q13.37890625 -86.083984375 24.755859375 -86.083984375Q46.728515625 -86.083984375 46.728515625 -63.232421875Q46.728515625 -56.884765625 45.01953125 -52.7587890625Q43.310546875 -48.6328125 38.671875 -46.97265625Q42.333984375 -45.21484375 44.091796875 -42.48046875Q45.849609375 -39.74609375 46.38671875 -35.693359375Q46.923828125 -31.640625 46.923828125 -25.87890625Q46.923828125 -12.98828125 41.5283203125 -6.005859375Q36.1328125 0.9765625 23.6328125 0.9765625ZM61.279296875 0.0V-66.2109375Q59.521484375 -64.111328125 56.4453125 -62.8173828125Q53.369140625 -61.5234375 50.634765625 -61.5234375V-75.244140625Q53.22265625 -75.634765625 56.201171875 -76.9287109375Q59.1796875 -78.22265625 61.7431640625 -80.4931640625Q64.306640625 -82.763671875 65.673828125 -85.986328125H79.4921875V0.0Z" fill="#f05a28"/></g>
+<g transform="translate(262 0) skewX(-8)"><path transform="translate(30 148)" d="M32.2998046875 1.171875Q4.6875 1.171875 4.6875 -38.37890625V-93.9697265625Q4.6875 -130.078125 36.328125 -130.078125Q49.365234375 -130.078125 56.3232421875 -124.84130859375Q63.28125 -119.6044921875 65.91796875 -109.5703125Q68.5546875 -99.5361328125 68.5546875 -85.107421875H43.359375V-96.533203125Q43.359375 -100.7080078125 42.22412109375 -103.52783203125Q41.0888671875 -106.34765625 37.5 -106.34765625Q33.0322265625 -106.34765625 31.60400390625 -103.3447265625Q30.17578125 -100.341796875 30.17578125 -96.7529296875V-34.27734375Q30.17578125 -29.0771484375 31.53076171875 -25.81787109375Q32.8857421875 -22.55859375 36.8408203125 -22.55859375Q40.9423828125 -22.55859375 42.29736328125 -25.81787109375Q43.65234375 -29.0771484375 43.65234375 -34.423828125V-52.8076171875H36.767578125V-75.0732421875H68.26171875V0.0H57.9345703125L53.5400390625 -10.83984375Q46.8017578125 1.171875 32.2998046875 1.171875ZM84.4423828125 0.0V-128.90625H136.0048828125V-104.00390625H110.6630859375V-78.8818359375H134.9794921875V-54.638671875H110.6630859375V-25.1220703125H137.689453125V0.0ZM152.185546875 0.0V-128.90625H178.69921875L190.564453125 -67.1630859375V-128.90625H215.466796875V0.0H190.271484375L177.380859375 -64.453125V0.0ZM232.892578125 0.0V-128.90625H258.380859375V-77.2705078125L270.392578125 -128.90625H296.3203125L281.8916015625 -69.873046875L299.3232421875 0.0H272.58984375L258.52734375 -62.40234375V0.0ZM340.4794921875 1.171875Q325.025390625 1.171875 316.85888671875 -8.16650390625Q308.6923828125 -17.5048828125 308.6923828125 -35.15625V-96.38671875Q308.6923828125 -112.939453125 316.78564453125 -121.5087890625Q324.87890625 -130.078125 340.4794921875 -130.078125Q356.080078125 -130.078125 364.17333984375 -121.5087890625Q372.2666015625 -112.939453125 372.2666015625 -96.38671875V-35.15625Q372.2666015625 -17.5048828125 364.10009765625 -8.16650390625Q355.93359375 1.171875 340.4794921875 1.171875ZM340.69921875 -22.55859375Q346.55859375 -22.55859375 346.55859375 -33.9111328125V-96.826171875Q346.55859375 -106.34765625 340.845703125 -106.34765625Q334.400390625 -106.34765625 334.400390625 -96.6064453125V-33.7646484375Q334.400390625 -27.7587890625 335.865234375 -25.15869140625Q337.330078125 -22.55859375 340.69921875 -22.55859375ZM418.4765625 1.171875Q402.36328125 1.171875 394.74609375 -7.87353515625Q387.12890625 -16.9189453125 387.12890625 -34.4970703125V-128.90625H412.177734375V-35.5224609375Q412.177734375 -32.2998046875 412.5439453125 -29.33349609375Q412.91015625 -26.3671875 414.228515625 -24.462890625Q415.546875 -22.55859375 418.4765625 -22.55859375Q421.4794921875 -22.55859375 422.7978515625 -24.42626953125Q424.1162109375 -26.2939453125 424.44580078125 -29.296875Q424.775390625 -32.2998046875 424.775390625 -35.5224609375V-128.90625H449.82421875V-34.4970703125Q449.82421875 -16.9189453125 442.20703125 -7.87353515625Q434.58984375 1.171875 418.4765625 1.171875Z" fill="var(--tx,#231d19)"/>
+<rect x="22" y="164" width="385" height="78" rx="10" fill="var(--tx,#231d19)"/><path transform="translate(50 228)" d="M14.7734375 0.484375Q8.9912109375 0.484375 5.46435546875 -3.1181640625Q1.9375 -6.720703125 1.9375 -13.19921875V-37.78125Q1.9375 -45.53125 5.01025390625 -49.6484375Q8.0830078125 -53.765625 15.015625 -53.765625Q18.7998046875 -53.765625 21.75146484375 -52.373046875Q24.703125 -50.98046875 26.3984375 -48.21044921875Q28.09375 -45.4404296875 28.09375 -41.232421875V-32.029296875H17.498046875V-39.900390625Q17.498046875 -42.2919921875 16.892578125 -43.12451171875Q16.287109375 -43.95703125 15.015625 -43.95703125Q13.5322265625 -43.95703125 13.017578125 -42.88232421875Q12.5029296875 -41.8076171875 12.5029296875 -40.021484375V-13.3505859375Q12.5029296875 -11.140625 13.15380859375 -10.232421875Q13.8046875 -9.32421875 15.015625 -9.32421875Q16.3779296875 -9.32421875 16.93798828125 -10.4443359375Q17.498046875 -11.564453125 17.498046875 -13.3505859375V-22.947265625H28.21484375V-12.8662109375Q28.21484375 -5.8427734375 24.6728515625 -2.67919921875Q21.130859375 0.484375 14.7734375 0.484375ZM44.3037109375 0.0 49.4501953125 -53.28125H67.5234375L72.5791015625 0.0H62.498046875L61.7412109375 -8.59765625H55.3232421875L54.6572265625 0.0ZM56.080078125 -17.1044921875H60.923828125L58.5927734375 -44.19921875H58.1083984375ZM89.8486328125 0.0V-53.28125H100.5048828125V-9.08203125H111.4638671875V0.0ZM128.4912109375 0.0V-53.28125H149.8037109375V-42.98828125H139.3291015625V-32.6044921875H149.3798828125V-22.583984375H139.3291015625V-10.3837890625H150.5V0.0ZM168.01171875 0.0V-53.28125H178.970703125L183.875 -27.7607421875V-53.28125H194.16796875V0.0H183.75390625L178.42578125 -26.640625V0.0ZM212.890625 0.0V-53.28125H227.54296875Q233.294921875 -53.28125 236.201171875 -50.08740234375Q239.107421875 -46.8935546875 239.107421875 -40.748046875V-15.802734375Q239.107421875 -8.234375 236.45849609375 -4.1171875Q233.8095703125 0.0 227.1796875 0.0ZM223.607421875 -9.4150390625H225.4541015625Q228.390625 -9.4150390625 228.390625 -12.2607421875V-39.7490234375Q228.390625 -42.4130859375 227.67919921875 -43.18505859375Q226.9677734375 -43.95703125 224.7880859375 -43.95703125H223.607421875ZM256.013671875 0.0 261.16015625 -53.28125H279.2333984375L284.2890625 0.0H274.2080078125L273.451171875 -8.59765625H267.033203125L266.3671875 0.0ZM267.7900390625 -17.1044921875H272.6337890625L270.302734375 -44.19921875H269.818359375ZM301.55859375 0.0V-53.28125H317.90625Q321.9931640625 -53.28125 324.08203125 -51.41943359375Q326.1708984375 -49.5576171875 326.88232421875 -46.21240234375Q327.59375 -42.8671875 327.59375 -38.3564453125Q327.59375 -33.9970703125 326.48876953125 -31.3935546875Q325.3837890625 -28.7900390625 322.326171875 -27.791015625Q324.8388671875 -27.2763671875 325.85302734375 -25.29345703125Q326.8671875 -23.310546875 326.8671875 -20.162109375V0.0H316.3623046875V-20.8583984375Q316.3623046875 -23.189453125 315.40869140625 -23.74951171875Q314.455078125 -24.3095703125 312.3359375 -24.3095703125V0.0ZM312.396484375 -33.54296875H314.9697265625Q317.1796875 -33.54296875 317.1796875 -38.3564453125Q317.1796875 -41.474609375 316.6953125 -42.443359375Q316.2109375 -43.412109375 314.87890625 -43.412109375H312.396484375Z" fill="var(--bg,#fff8ee)"/></g>
+<path transform="translate(262 290)" d="M35.6 -7.04Q37.52 -4.6000000000000005 39.36 -1.76Q39.88 -0.96 39.68000000000001 -0.019999999999999962Q39.480000000000004 0.92 38.68 1.44L37.04 2.56Q36.24 3.08 35.34 2.88Q34.44 2.68 33.92 1.8800000000000001Q31.96 -1.0 30.12 -3.44Q29.6 -4.16 29.740000000000002 -5.04Q29.88 -5.92 30.64 -6.44L32.28 -7.5600000000000005Q33.08 -8.08 34.04 -7.9399999999999995Q35.0 -7.8 35.6 -7.04ZM37.36 -10.28Q37.36 -9.36 36.68 -8.68Q36.0 -8.0 35.08 -8.0H29.72Q29.36 -8.0 29.36 -7.640000000000001V-4.0Q29.36 -2.48 29.34 -1.52Q29.32 -0.56 29.18 0.38Q29.04 1.32 28.86 1.8199999999999998Q28.68 2.32 28.259999999999998 2.7800000000000002Q27.84 3.24 27.380000000000003 3.4400000000000004Q26.92 3.64 26.080000000000002 3.8Q25.240000000000002 3.96 24.4 3.98Q23.56 4.0 22.16 4.0Q21.92 4.0 19.84 3.92Q18.84 3.84 18.14 3.1799999999999997Q17.44 2.52 17.400000000000002 1.52L17.32 -0.12V-0.36Q17.32 -0.44 17.259999999999998 -0.45999999999999996Q17.2 -0.48 17.16 -0.44Q16.12 1.12 15.08 2.32Q14.44 3.04 13.5 3.1Q12.56 3.16 11.8 2.56L10.120000000000001 1.24Q9.4 0.68 9.34 -0.23999999999999994Q9.28 -1.16 9.88 -1.84Q11.92 -4.16 13.4 -6.96Q13.68 -7.5600000000000005 14.280000000000001 -7.88Q14.52 -8.040000000000001 14.24 -8.120000000000001Q13.6 -8.36 13.18 -8.96Q12.76 -9.56 12.76 -10.28V-22.32Q12.76 -23.240000000000002 13.440000000000001 -23.92Q14.120000000000001 -24.6 15.040000000000001 -24.6H19.68Q20.04 -24.6 20.12 -24.92L20.36 -25.88Q20.44 -26.2 20.12 -26.2H11.52Q11.16 -26.2 11.16 -25.84V-14.6Q11.16 -8.44 10.32 -4.66Q9.48 -0.88 7.44 2.32Q7.0 3.04 6.16 3.04Q5.32 3.04 4.84 2.36L2.68 -0.56Q1.44 -2.2800000000000002 2.4 -4.4Q3.56 -6.92 3.96 -10.219999999999999Q4.36 -13.52 4.36 -20.2V-29.72Q4.36 -30.64 5.04 -31.32Q5.72 -32.0 6.640000000000001 -32.0H37.08Q38.0 -32.0 38.68 -31.32Q39.36 -30.64 39.36 -29.72V-28.48Q39.36 -27.560000000000002 38.68 -26.880000000000003Q38.0 -26.2 37.08 -26.2H28.48Q28.16 -26.2 28.080000000000002 -25.88L27.84 -24.92Q27.76 -24.6 28.080000000000002 -24.6H35.08Q36.0 -24.6 36.68 -23.92Q37.36 -23.240000000000002 37.36 -22.32ZM22.16 -3.6V-7.640000000000001Q22.16 -8.0 21.8 -8.0H19.56H16.76Q16.68 -8.0 16.68 -7.9399999999999995Q16.68 -7.88 16.72 -7.84L18.12 -7.2Q19.0 -6.76 19.34 -5.88Q19.68 -5.0 19.28 -4.12Q19.04 -3.56 18.16 -2.08Q18.16 -2.0 18.32 -2.0Q18.8 -2.32 19.400000000000002 -2.24Q20.16 -2.2 20.96 -2.2Q21.84 -2.2 22.0 -2.38Q22.16 -2.56 22.16 -3.6ZM30.16 -12.96V-13.84Q30.16 -14.200000000000001 29.8 -14.200000000000001H19.92Q19.56 -14.200000000000001 19.56 -13.84V-12.96Q19.56 -12.6 19.92 -12.6H29.8Q30.16 -12.6 30.16 -12.96ZM30.16 -18.76V-19.68Q30.16 -20.0 29.8 -20.0H19.92Q19.56 -20.0 19.56 -19.68V-18.76Q19.56 -18.400000000000002 19.92 -18.400000000000002H29.8Q30.16 -18.400000000000002 30.16 -18.76ZM77.03999999999999 -30.6Q77.96000000000001 -30.6 78.64 -29.92Q79.32 -29.240000000000002 79.32 -28.32V-27.28Q79.32 -26.36 78.64 -25.68Q77.96000000000001 -25.0 77.03999999999999 -25.0H56.2Q55.4 -25.0 54.760000000000005 -25.52Q54.120000000000005 -26.04 53.96 -26.8Q53.88 -27.12 53.64 -27.04Q53.2 -26.92 52.24 -26.68Q51.92 -26.6 51.92 -26.28V-22.96Q51.92 -22.6 52.28 -22.6H53.24Q54.16 -22.6 54.839999999999996 -21.92Q55.519999999999996 -21.240000000000002 55.519999999999996 -20.32V-18.88Q55.519999999999996 -17.96 54.839999999999996 -17.28Q54.16 -16.6 53.24 -16.6H52.92Q52.8 -16.6 52.739999999999995 -16.5Q52.68 -16.4 52.72 -16.32Q53.120000000000005 -15.68 53.82 -14.54Q54.519999999999996 -13.4 54.68 -13.120000000000001Q54.84 -12.84 55.120000000000005 -13.040000000000001Q55.84 -13.6 56.6 -13.6H76.64Q77.56 -13.6 78.24000000000001 -12.92Q78.92 -12.24 78.92 -11.32V-4.0Q78.92 -1.84 78.9 -0.72Q78.88 0.4 78.62 1.46Q78.36 2.52 78.1 2.9000000000000004Q77.84 3.2800000000000002 77.04 3.6Q76.24000000000001 3.92 75.46000000000001 3.96Q74.68 4.0 73.08 4.0Q72.32 4.0 71.76 3.96Q70.88 3.92 70.25999999999999 3.3600000000000003Q69.64 2.8000000000000003 69.44 1.96Q69.36 1.6 69.03999999999999 1.6H66.08Q65.92 1.6 65.92 1.76Q65.92 2.16 65.6 2.4800000000000004Q65.28 2.8000000000000003 64.88 2.8000000000000003H63.6Q62.68 2.8000000000000003 62.0 2.12Q61.32 1.44 61.32 0.52V-5.12Q61.32 -6.04 62.0 -6.720000000000001Q62.68 -7.4 63.6 -7.4H69.44Q70.36 -7.4 71.03999999999999 -6.720000000000001Q71.72 -6.04 71.72 -5.12V-2.36Q71.72 -2.0 72.08 -2.0Q72.56 -2.0 72.64 -2.1799999999999997Q72.72 -2.36 72.72 -3.48V-8.24Q72.72 -8.6 72.4 -8.6H60.68Q60.32 -8.6 60.32 -8.24V1.72Q60.32 2.64 59.64 3.3200000000000003Q58.96 4.0 58.04 4.0H56.6Q55.68 4.0 55.0 3.3200000000000003Q54.32 2.64 54.32 1.72V-6.88Q54.32 -7.16 54.0 -7.16Q52.76 -7.08 52.16 -8.28Q52.16 -8.32 52.12 -8.379999999999999Q52.08 -8.44 52.08 -8.48Q52.04 -8.56 51.980000000000004 -8.56Q51.92 -8.56 51.92 -8.48V1.72Q51.92 2.64 51.24 3.3200000000000003Q50.56 4.0 49.64 4.0H47.8Q46.88 4.0 46.2 3.3200000000000003Q45.52 2.64 45.52 1.72V-4.5600000000000005Q45.52 -4.6000000000000005 45.46 -4.6000000000000005Q45.4 -4.6000000000000005 45.4 -4.5600000000000005Q45.12 -3.64 44.6 -2.44Q44.32 -1.8 43.66 -1.84Q43.0 -1.8800000000000001 42.76 -2.52L41.88 -4.88Q41.16 -6.96 42.28 -9.0Q44.36 -12.8 45.36 -16.32Q45.44 -16.6 45.08 -16.6H44.4Q43.48 -16.6 42.8 -17.28Q42.12 -17.96 42.12 -18.88V-20.32Q42.12 -21.240000000000002 42.8 -21.92Q43.48 -22.6 44.4 -22.6H45.16Q45.52 -22.6 45.52 -22.96V-25.28Q45.52 -25.560000000000002 45.2 -25.560000000000002Q44.24 -25.48 43.5 -26.08Q42.76 -26.68 42.68 -27.64L42.56 -28.76Q42.48 -29.68 43.06 -30.4Q43.64 -31.12 44.56 -31.2Q48.72 -31.64 52.36 -32.56Q53.28 -32.8 54.14 -32.36Q55.0 -31.92 55.28 -31.04L55.36 -30.8Q55.480000000000004 -30.48 55.8 -30.560000000000002Q55.92 -30.6 56.2 -30.6H62.8Q63.120000000000005 -30.6 63.120000000000005 -30.96V-31.12Q63.120000000000005 -32.04 63.800000000000004 -32.72Q64.48 -33.4 65.4 -33.4H68.03999999999999Q68.96000000000001 -33.4 69.64 -32.72Q70.32 -32.04 70.32 -31.12V-30.96Q70.32 -30.6 70.68 -30.6ZM67.52 -2.16V-3.44Q67.52 -3.8000000000000003 67.16 -3.8000000000000003H66.24000000000001Q65.92 -3.8000000000000003 65.92 -3.44V-2.16Q65.92 -1.8 66.24000000000001 -1.8H67.16Q67.52 -1.8 67.52 -2.16ZM59.0 -23.8H74.64Q75.56 -23.8 76.24000000000001 -23.12Q76.92 -22.44 76.92 -21.52V-17.080000000000002Q76.92 -16.16 76.24000000000001 -15.48Q75.56 -14.8 74.64 -14.8H62.72H59.0Q58.08 -14.8 57.4 -15.48Q56.72 -16.16 56.72 -17.080000000000002V-21.52Q56.72 -22.44 57.4 -23.12Q58.08 -23.8 59.0 -23.8ZM70.12 -18.76V-19.68Q70.12 -20.0 69.76 -20.0H63.04Q62.72 -20.0 62.72 -19.68V-18.76Q62.72 -18.400000000000002 63.04 -18.400000000000002H69.76Q70.12 -18.400000000000002 70.12 -18.76ZM112.92 -26.400000000000002Q113.84 -26.400000000000002 114.52000000000001 -25.72Q115.2 -25.04 115.2 -24.12V-20.400000000000002Q115.2 -14.4 114.94 -10.5Q114.68 -6.6000000000000005 114.18 -4.12Q113.68 -1.6400000000000001 112.66 -0.42000000000000004Q111.64 0.8 110.47999999999999 1.2000000000000002Q109.32 1.6 107.4 1.6Q105.36 1.6 100.84 1.2Q99.92 1.12 99.32 0.4Q98.72 -0.32 98.8 -1.24L99.0 -3.56Q99.08 -4.48 99.82 -5.08Q100.56 -5.68 101.48 -5.6000000000000005Q103.76 -5.4 105.0 -5.4Q105.84 -5.4 106.26 -6.0600000000000005Q106.68 -6.72 106.94 -9.18Q107.2 -11.64 107.2 -16.6V-19.240000000000002Q107.2 -19.6 106.88 -19.6H100.32Q100.0 -19.6 99.92 -19.240000000000002Q99.0 -12.08 96.68 -7.42Q94.36 -2.7600000000000002 90.12 0.96Q89.4 1.56 88.48 1.5Q87.56 1.44 86.88 0.72L85.12 -1.12Q84.48 -1.8 84.58000000000001 -2.72Q84.68 -3.64 85.36 -4.24Q88.44 -7.0 90.12 -10.42Q91.8 -13.84 92.52 -19.240000000000002Q92.6 -19.6 92.24 -19.6H86.28Q85.36 -19.6 84.68 -20.28Q84.0 -20.96 84.0 -21.88V-24.12Q84.0 -25.04 84.68 -25.72Q85.36 -26.400000000000002 86.28 -26.400000000000002H92.76Q93.12 -26.400000000000002 93.12 -26.72Q93.2 -28.64 93.2 -29.76Q93.2 -30.68 93.88 -31.34Q94.56 -32.0 95.48 -32.0H98.32Q99.28 -32.0 99.94 -31.32Q100.6 -30.64 100.6 -29.68Q100.6 -28.68 100.52 -26.76Q100.52 -26.400000000000002 100.84 -26.400000000000002ZM155.48000000000002 -18.84Q156.36 -18.48 156.74 -17.6Q157.12 -16.72 156.76 -15.84Q152.8 -6.24 146.28 -2.2Q139.76 1.84 128.28 2.0Q127.36 2.0 126.68 1.32Q126.0 0.64 126.0 -0.28V-28.52Q126.0 -29.44 126.68 -30.12Q127.36 -30.8 128.28 -30.8H131.92Q132.84 -30.8 133.51999999999998 -30.12Q134.2 -29.44 134.2 -28.52V-5.96Q134.2 -5.6000000000000005 134.52 -5.68Q140.36 -6.5600000000000005 143.86 -9.56Q147.36 -12.56 149.8 -18.68Q150.16 -19.56 151.0 -19.92Q151.84 -20.28 152.72 -19.96ZM166.72 -23.080000000000002Q165.88 -23.48 165.6 -24.34Q165.32 -25.2 165.76 -26.0L167.2 -28.8Q167.64 -29.64 168.56 -29.96Q169.48 -30.28 170.36 -29.88Q174.68 -27.92 178.88 -25.8Q179.72 -25.400000000000002 179.95999999999998 -24.520000000000003Q180.2 -23.64 179.76 -22.84L178.2 -19.96Q177.76 -19.12 176.83999999999997 -18.84Q175.92 -18.56 175.08 -19.0Q170.4 -21.36 166.72 -23.080000000000002ZM195.68 -25.68Q196.6 -25.48 197.12 -24.68Q197.64 -23.88 197.44 -22.96Q195.04 -12.280000000000001 188.07999999999998 -6.4Q181.12 -0.52 168.92 0.96Q167.96 1.08 167.22 0.5Q166.48 -0.08 166.32 -1.04L165.84 -3.96Q165.68 -4.84 166.24 -5.6Q166.8 -6.36 167.72 -6.48Q177.44 -7.84 182.68 -12.08Q187.92000000000002 -16.32 190.16 -24.64Q190.4 -25.560000000000002 191.2 -26.04Q192.0 -26.52 192.88 -26.32ZM232.8 -27.080000000000002Q233.64 -26.44 233.64 -25.36Q233.52 -11.72 227.60000000000002 -5.12Q221.68 1.48 208.72 2.96Q207.76 3.08 207.0 2.5Q206.24 1.92 206.04 0.96L205.64 -1.36Q205.48 -2.2800000000000002 206.04 -3.0200000000000005Q206.6 -3.7600000000000002 207.52 -3.88Q215.84 -5.04 219.68 -8.08Q219.76 -8.16 219.76 -8.280000000000001Q219.76 -8.4 219.68 -8.44Q216.44 -10.08 213.92 -11.24Q213.08 -11.64 212.78 -12.52Q212.48 -13.4 212.92 -14.200000000000001L214.36 -16.8Q214.8 -17.64 215.72 -17.94Q216.64 -18.240000000000002 217.52 -17.84Q220.2 -16.6 223.88 -14.76Q224.2 -14.6 224.28 -14.92Q225.12 -17.48 225.4 -20.44Q225.4 -20.8 225.08 -20.8H214.4Q214.04 -20.8 213.92 -20.52Q211.76 -15.96 208.04 -11.84Q207.4 -11.120000000000001 206.44 -11.100000000000001Q205.48 -11.08 204.76 -11.72L202.92 -13.280000000000001Q202.24 -13.88 202.2 -14.82Q202.16 -15.76 202.76 -16.48Q207.56 -22.2 209.24 -29.36Q209.44 -30.32 210.2 -30.92Q210.96 -31.52 211.92 -31.48L214.56 -31.32Q215.52 -31.240000000000002 216.12 -30.560000000000002Q216.72 -29.88 216.56 -29.0Q216.52 -28.72 216.36 -27.96Q216.32 -27.84 216.42000000000002 -27.72Q216.52 -27.6 216.64 -27.6H228.64Q228.76 -27.6 228.82 -27.72Q228.88 -27.84 228.8 -27.92Q228.64 -28.240000000000002 228.32 -28.840000000000003Q228.0 -29.44 227.84 -29.76Q227.44 -30.52 227.7 -31.340000000000003Q227.96 -32.160000000000004 228.72 -32.56Q229.52 -32.96 230.34 -32.68Q231.16 -32.4 231.6 -31.6Q231.8 -31.240000000000002 232.16000000000003 -30.54Q232.52 -29.84 232.72 -29.48Q233.2 -28.6 232.68 -27.6Q232.52 -27.28 232.8 -27.080000000000002ZM237.72 -32.2Q237.92000000000002 -31.8 238.3 -31.04Q238.68 -30.28 238.84 -29.96Q239.24 -29.16 238.96 -28.36Q238.68 -27.560000000000002 237.88 -27.160000000000004Q237.07999999999998 -26.76 236.26 -27.04Q235.44 -27.32 235.0 -28.12Q234.64 -28.84 233.84 -30.28Q233.44 -31.080000000000002 233.7 -31.9Q233.96 -32.72 234.76 -33.120000000000005Q235.56 -33.52 236.44 -33.24Q237.32 -32.96 237.72 -32.2ZM274.52 -18.2Q275.44 -18.2 276.12 -17.52Q276.8 -16.84 276.8 -15.92V-12.88Q276.8 -11.96 276.12 -11.280000000000001Q275.44 -10.6 274.52 -10.6H245.48Q244.56 -10.6 243.88 -11.280000000000001Q243.2 -11.96 243.2 -12.88V-15.92Q243.2 -16.84 243.88 -17.52Q244.56 -18.2 245.48 -18.2Z" fill="var(--tx,#231d19)"/><path transform="translate(564 288)" d="M8.505 -7.7700000000000005Q8.505 -8.085 8.295000000000002 -8.295000000000002Q8.085 -8.505 7.7700000000000005 -8.505H7.245Q6.363 -8.505 5.7225 -8.421Q5.082000000000001 -8.337 4.7250000000000005 -8.295V-2.835H7.665Q8.505 -2.835 8.505 -3.6750000000000003ZM4.7250000000000005 -10.92Q6.7620000000000005 -11.34 8.295 -11.34H9.030000000000001Q10.458 -11.34 11.319 -10.479Q12.180000000000001 -9.618 12.180000000000001 -8.190000000000001V-3.3600000000000003Q12.180000000000001 -1.7850000000000001 11.287500000000001 -0.8925000000000001Q10.395000000000001 0.0 8.82 0.0H1.05V-14.700000000000001H4.7250000000000005ZM17.01 3.7800000000000002Q15.897000000000002 3.7800000000000002 14.280000000000001 3.5700000000000003V0.8400000000000001H16.17Q16.968000000000004 0.8400000000000001 17.209500000000002 0.399Q17.451 -0.042 17.115000000000002 -0.8400000000000001L12.81 -11.13H16.695L19.32 -3.99L21.525000000000002 -11.13H25.410000000000004L21.21 0.42000000000000004Q20.601000000000003 2.079 19.635 2.9295Q18.669 3.7800000000000002 17.01 3.7800000000000002ZM45.150000000000006 -0.315Q40.236000000000004 0.21000000000000002 36.120000000000005 0.21000000000000002Q34.062000000000005 0.21000000000000002 33.096000000000004 -0.7560000000000001Q32.13 -1.7220000000000002 32.13 -3.7800000000000002V-10.5Q32.13 -12.705 33.1275 -13.7025Q34.125 -14.700000000000001 36.330000000000005 -14.700000000000001H43.89V-11.760000000000002H37.17Q35.910000000000004 -11.760000000000002 35.910000000000004 -10.5V-3.7800000000000002Q35.910000000000004 -3.297 36.1935 -3.0135Q36.477000000000004 -2.73 36.96 -2.73Q39.375 -2.73 41.370000000000005 -2.835V-5.880000000000001H38.64V-8.4H45.150000000000006ZM49.875 0.0H45.78L51.345 -14.700000000000001H55.545L61.11 0.0H57.015L56.07 -2.625H50.82ZM51.765 -5.355H55.125L53.445 -10.290000000000001ZM74.97 0.0H70.98L65.94000000000001 -8.82V0.0H62.160000000000004V-14.700000000000001H66.15L71.19000000000001 -5.880000000000001V-14.700000000000001H74.97ZM77.49000000000001 -14.700000000000001H85.89Q87.94800000000001 -14.700000000000001 88.91400000000002 -13.765500000000001Q89.88000000000001 -12.831000000000001 89.88000000000001 -10.92Q89.88000000000001 -9.66 89.334 -8.8725Q88.78800000000001 -8.085 87.99000000000001 -7.7700000000000005Q89.691 -7.308000000000001 90.30000000000001 -5.502000000000001Q90.51 -4.851 90.51 -3.99Q90.51 -1.9320000000000002 89.54400000000001 -0.9660000000000001Q88.578 0.0 86.52000000000001 0.0H77.49000000000001ZM86.73 -4.62Q86.73 -5.880000000000001 85.47 -5.880000000000001H81.27000000000001V-2.9400000000000004H85.47Q86.73 -2.9400000000000004 86.73 -4.2ZM86.10000000000001 -10.5Q86.10000000000001 -11.760000000000002 84.84 -11.760000000000002H81.27000000000001V-8.82H84.84Q86.10000000000001 -8.82 86.10000000000001 -10.08ZM95.025 0.0H90.93L96.495 -14.700000000000001H100.695L106.26 0.0H102.165L101.22 -2.625H95.97ZM96.915 -5.355H100.275L98.595 -10.290000000000001ZM107.31 -14.700000000000001H116.13Q118.335 -14.700000000000001 119.3325 -13.7025Q120.33 -12.705 120.33 -10.5V-8.610000000000001Q120.33 -6.867 119.7525 -5.901Q119.175 -4.9350000000000005 117.91499999999999 -4.62L120.53999999999999 0.0H116.445L114.03 -4.41H111.09V0.0H107.31ZM116.55 -10.5Q116.55 -11.760000000000002 115.28999999999999 -11.760000000000002H111.09V-7.3500000000000005H115.28999999999999Q116.55 -7.3500000000000005 116.55 -8.610000000000001ZM134.085 0.0H122.43V-14.700000000000001H134.085V-11.760000000000002H126.21000000000001V-8.925H132.405V-5.985H126.21000000000001V-2.9400000000000004H134.085ZM135.135 -5.880000000000001V-8.82H143.745V-5.880000000000001ZM149.415 0.0H145.635V-14.700000000000001H157.29V-11.760000000000002H149.415V-8.295H155.61V-5.355H149.415ZM165.69 0.0H158.13V-2.9400000000000004H160.02V-11.760000000000002H158.13V-14.700000000000001H165.69V-11.760000000000002H163.8V-2.9400000000000004H165.69ZM180.18 -0.315Q175.266 0.21000000000000002 171.15 0.21000000000000002Q169.09199999999998 0.21000000000000002 168.12599999999998 -0.7560000000000001Q167.16 -1.7220000000000002 167.16 -3.7800000000000002V-10.5Q167.16 -12.705 168.1575 -13.7025Q169.155 -14.700000000000001 171.35999999999999 -14.700000000000001H178.92V-11.760000000000002H172.2Q170.94 -11.760000000000002 170.94 -10.5V-3.7800000000000002Q170.94 -3.297 171.2235 -3.0135Q171.507 -2.73 171.98999999999998 -2.73Q174.405 -2.73 176.4 -2.835V-5.880000000000001H173.67V-8.4H180.18ZM195.08999999999997 0.0H191.30999999999997V-5.985H186.05999999999997V0.0H182.27999999999997V-14.700000000000001H186.05999999999997V-8.925H191.30999999999997V-14.700000000000001H195.08999999999997ZM204.75 0.0H200.97V-11.760000000000002H196.56V-14.700000000000001H209.16V-11.760000000000002H204.75ZM222.285 0.0H210.63V-14.700000000000001H222.285V-11.760000000000002H214.41V-8.925H220.60500000000002V-5.985H214.41V-2.9400000000000004H222.285ZM223.965 -14.700000000000001H232.78500000000003Q234.99 -14.700000000000001 235.9875 -13.7025Q236.985 -12.705 236.985 -10.5V-8.610000000000001Q236.985 -6.867 236.40750000000003 -5.901Q235.83 -4.9350000000000005 234.57000000000002 -4.62L237.19500000000002 0.0H233.10000000000002L230.685 -4.41H227.745V0.0H223.965ZM233.205 -10.5Q233.205 -11.760000000000002 231.94500000000002 -11.760000000000002H227.745V-7.3500000000000005H231.94500000000002Q233.205 -7.3500000000000005 233.205 -8.610000000000001Z" fill="var(--sub,#8a7a6b)"/></svg><small id="who" class="note"></small></h1>
+    <nav class="pages" aria-label="ページ切替"><a class="pgbtn" href="index.html">◀ 進捗へ</a><a id="kartelink" class="pgbtn sub" href="karte.html" hidden>📇 カルテ</a></nav>
+    <div class="tright"><button id="bset" class="btn" hidden>⚙ 設定</button><div id="acctw" class="acctw" hidden><button id="acct" class="acct" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 20.5c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><i></i></button>
+      <button id="tip" class="tip" type="button" hidden>Googleアカウントでログインして、データの保存場所を確保</button>
+      <div id="amenu" class="amenu" hidden></div></div><button id="bhelp" class="hbtn" type="button" title="使い方" aria-label="使い方">？</button></div>
+    <div class="tbtns"><span id="st" class="status"></span></div>
+  </div>
+  <div id="app"></div>
+</main>
+
+<script>
+"use strict";
+/* ==== 使い方（？） ==== */
+function openHelp(){
+  // 見出しを押すと開く（樹形図）。画像は開いたときだけ読みこむ。画像の中の番号 ①②③ と説明の番号がそろっています
+  const im=(f,alt)=>h("img",{src:"howto-img/"+f,alt,loading:"lazy",on:{load:e=>{e.target.style.width=Math.round(e.target.naturalWidth/2)+"px"}}}); // 画像は2倍の大きさで撮ってある
+  const N=(n,...t)=>h("li",{},h("span",{class:"hn"},String(n)),h("span",{},...t));
+  const ol=(...li)=>h("ol",{class:"hol"},li);const ul=(...li)=>h("ul",{},li.map(x=>h("li",{},x)));
+  const item=(t,...body)=>h("details",{class:"hi"},h("summary",{},t),h("div",{class:"hb"},body));
+  const group=(ic,t,...kids)=>h("details",{class:"hg"},h("summary",{},h("span",{class:"hic"},ic),t),h("div",{class:"hgb"},kids));
+  // 逆算・詰め込みの図
+  const bar=(cells)=>[h("div",{class:"hdg"},cells.map(c=>h("span",{class:"hc "+(c||"")},c==="due"?"〆":c==="now"?"今日":""))),h("div",{class:"note"},"例：濃い青＝ネーム、うすい青＝作画")];
+  const m=modal(h("div",{class:"help"},h("h2",{},"？ 原稿カレンダーの使い方"),
+    h("div",{class:"safe"},"🔒 カレンダーは仲間に一切共有されません。原稿リストで「連携する」を選んだ作品の、作品タイトルと〆切日だけを進捗アプリに書き出します。進捗アプリからは、完了（100%）になった情報だけがカレンダーに反映されます。"),
+    h("p",{class:"note",style:"margin:10px 0 4px"},"知りたい見出しを押すと開きます。画像の中の番号と、説明の番号がそろっています。"),
+    group("📝","原稿を追加する",
+      item("工程プリセットについて",im("cal_h_preset.webp","原稿を追加する画面"),
+        h("p",{},"「＋ 原稿」を押すと、この画面になります。いつもの工程の日数・重さを、プリセット（ひな形）から選べます。"),
+        ol(N(1,"使うプリセットを選びます。"),N(2,"下書き・作画・トーンを1つの「作画まとめ」にできます。"),N(3,"企画書・キャララフは、必要なときだけチェックで足します。"),N(4,"今の内容を新しいプリセットとして登録したり、名前を変えたり、消したりできます。")),
+        ul("日数を変えると「（プリセット名）に上書き保存」ボタンが出ます。押さなければ、この原稿だけに使われます。")),
+      item("原稿の画面の見かた（保存・元に戻す）",im("cal_h_job.webp","原稿の画面"),
+        h("p",{},"原稿リストや付箋を押すと、この画面が開きます。変えた内容は「保存」を押すまで確定しません。"),
+        ol(N(1,"「元に戻す」：開いたときの内容に戻して閉じます。"),N(2,"「保存」：変えた内容を保存して閉じます。"),N(3,"〆切・配信日・組み方は、ここを押して変えます。右上の「✏ 名前・色・メモ」も同じです。"),
+          N(4,"この原稿の予定が、ひと目で分かる小さな予定表です。"),N(5,"工程の行を押すと開いて、日数・重さ・分割・固定を変えられます。")),
+        ul("保存しないで外側を押すと、保存するかどうかを聞かれます。")),
+      item("作業日数の設定と予備日",im("cal_h_days.webp","工程の日数と予備日"),
+        h("p",{},"原稿の画面で、工程の行を押して開きます。"),
+        ol(N(1,"作業日数は、0.5日（半日）きざみで選べます。"),N(2,"使わない工程は「なし」にします。"),N(3,"うしろの予備日は、その工程のあとにとっておく余裕です。")),
+        ul("予備日は、付箋のおわりの「うすくなっている所」です。","ほかの付箋は、予備日のぶんまでなら重ねて置けます。予備日がない付箋には重ねられません。")),
+      item("重さについて",im("cal_h_weight.webp","重さの選び方"),
+        ol(N(1,h("b",{},"軽い"),"：軽い作業同士なら、同じ半日に3件まで重ねられます（上限は ⚙ 設定で変えられます）。「軽い作業だけ」の日にも入ります。"),
+          N(2,h("b",{},"重い"),"：その日をひとりじめします。始めたら終わるまで、ほかの原稿を入れません。"),
+          N(3,h("b",{},"ついでOK"),"：休みの日以外なら、何とでも重ねられます。件数にも数えません。"))),
+      item("作業の分割について（①②③）",im("cal_h_split.webp","工程を分割する"),
+        ol(N(1,"工程の行を開いて「2分割」「3分割」を押すと、その工程と後ろの工程が同じ数に分かれます。押してある方をもう一度押すと、元に戻ります。"),N(2,"日数は、はじめは均等に分かれます。①②③ごとに変えられます。"),N(3,"①②③ごとに、完了・残り・固定ができます。")),
+        ul("同じ番号どうし（ネーム①→作画①→トーン①）と、同じ工程の中（①→②→③）は、順番が入れ替わりません。","番号がちがえば、工程をこえて先に進めてOKです（例：ネーム②より先に作画①）。","予備日は、最後の番号のあとに入ります。"))),
+    group("🧮","予定の組まれ方",
+      item("ぎりぎり逆算",bar(["now","","","","a","a","b","b","due"]),
+        ul("〆切から逆算して、いちばん遅く始められる日に置きます。","早い日はあいたままになるので、ほかの原稿や休みに使えます。","〆切に間に合わないときは、付箋に「！」が付きます。")),
+      item("あいてるときに詰め込む",bar(["now","a","a","b","b","","","","due"]),im("cal_h_mode.webp","組み方の切り替え"),
+        ol(N(1,"原稿の画面で、組み方のボタンを押します。"),N(2,"「ぎりぎり逆算」か「あいてるときに詰め込む」を選びます。"),N(3,"「今日から」か「日付を指定（その日以降）」で、詰めはじめる日を決めます。")),
+        ul("今日から、ほかの原稿のすき間（あいている日）に順に入れていきます。","〆切が「未定」の原稿は、いつもこちらで組みます。"))),
+    group("📅","カレンダーについて",
+      item("付箋の色のルール",im("cal_h_colors.webp","付箋の見本"),
+        ul("付箋の色は、原稿ごとの色です（原稿の画面で変えられます）。","色をぬった付箋＝重い作業、白っぽい付箋＝軽い作業、斜線＝ついでOK（下の見本と同じです）。","付箋のおわりのうすい所＝予備日。","「！」＝〆切に間に合わない、〆＝〆切、🚀＝配信日。","取り消し線の付箋＝完了した工程です。")),
+      item("付箋の動かし方と固定",im("cal_h_move.webp","付箋を動かす"),
+        ol(N(1,"付箋をつかんで、別の日へ動かせます。マスの左半分が午前、右半分が午後で、半日ずつ動かせます。"),N(2,"パソコンは付箋を右クリックすると📌固定になります（もう一度で解除）。スマホは原稿を開いて「📌 固定」を押します。")),
+        ul("動かした付箋（✋）は、原稿の画面の「自動に戻す」で元に戻せます。","同じ原稿の工程は、順番が入れ替わりません。前の工程の予備日のぶんだけ食い込めます。","前の工程を後ろへずらすと、後ろの工程もいっしょに繰り下がります。〆切・配信日は動きません。","付箋を押すと、その原稿の画面が開きます。")),
+      item("日にちクリックで前倒し・自動配列",im("cal_h_gap.webp","空いた日を押したとき"),
+        ol(N(1,"空いている日を押して「⏩ 前倒し」タブを開きます。"),N(2,"前倒しで入れられる作業が出ます。選ぶと、その日から入ります。")),
+        im("cal_h_compact.webp","あとの予定を詰めなおす"),
+        ol(N(1,"その作品の、あとの工程だけを詰めなおします。"),N(2,"あとの全原稿を、いちばん早い空きに合わせて詰めなおします。"),N(3,"ほかは動かしません。")),
+        ul("📌固定した工程、〆切・配信日は動きません。")),
+      item("休みと予定",im("cal_h_event.webp","休み・予定の登録"),
+        h("p",{},"日付を押すと、その日の画面が開きます。「この日」タブには、その日の休み・予定と作業が出ます（予定は押すと直せます。作業はそこから「✓ 完了」もできます）。"),
+        ol(N(1,"「＋ 登録」タブを開きます。"),N(2,"何日も続くときは「〜 おわりの日」を押します（パソコンはカレンダーをドラッグでも選べます）。"),N(3,"終日・午前・午後を選びます。"),N(4,"完全に休み／軽い作業だけできる／予定だけ（作業はふつう）から選びます。")),
+        ul("付箋は、休み・予定をよけて自動で組みなおされます。"))),
+    group("🔗","進捗アプリとの連携",
+      h("div",{class:"hb"},im("cal_h_link.webp","原稿リストの連携"),
+        ol(N(1,"進捗アプリだけで入れていた作品を取りこみます。作品名・〆切・作業なしの工程・100%の工程だけです。日数は「未記入」になるので、原稿を開いて日数を入れるとカレンダーに出ます。"),
+          N(2,"「連携する」を押すと、進捗アプリに作品ができます（作品名と〆切だけ。共有は、自分で選ぶまでオフです）。")),
+        ul("進捗アプリで工程が100%になると、カレンダーの工程も完了になります。早く終わった分は、うしろの付箋がくりあがります。","進捗アプリを別の端末（スマホなど）で100%にしたときは、カレンダーの「🔄 いま確認する」で、その完了を読みこめます。書きかえるのではなく、完了をつけ足すだけです。","カレンダーの予定そのもの（付箋・休み・日数など）は、Googleドライブに保存されるので、どの端末で開いても最後に保存した内容になります。","進捗アプリで作品を消すと、つながりだけが切れます（カレンダーの原稿は残ります）。"))),
+    group("⚙","自分専用のルールを設定",
+      item("設定で曜日ごとに作業量を決める",im("cal_h_week.webp","曜日ごとの設定"),
+        h("p",{},"右上の「⚙ 設定」で決めます。"),
+        ol(N(1,"曜日ごとに、作業する／軽い作業だけ／休み を選びます。"),N(2,"祝日をどう扱うかを選びます。"),N(3,"同じ半日に重ねられる軽い作業の数（上限）を決めます。"))),
+      item("Googleアカウントでのログインについて",im("cal_h_google.webp","アカウントのボタン"),
+        ol(N(1,"ここを押して、Googleアカウントでログインします。データは自分のGoogleドライブの専用の場所に保存され、ほかの人には見えません。"),N(2,"この使い方を開くボタンです。")),
+        ul("ログインする前は、この端末に一時保存します。ログインすると、ドライブとそろえます。","一度ログインすれば覚えています。切れたときは、次に画面を押したときに自動でつなぎ直します（小窓が一瞬出ることがあります）。","「接続を切る」を押すと、ログインを忘れます。")))));
+  m.querySelector(".card").style.maxWidth="820px"}
+
+/* ==== 設定 ==== */
+const GOOGLE_CLIENT_ID=""; // Google Cloud で作った「OAuth クライアントID」（カルテと同じものでよい）
+const SCOPE="https://www.googleapis.com/auth/drive.appdata"; // ドライブの「アプリ専用の隠しフォルダ」だけ
+let MAIN="cal-main.json",HPRE="cal-hist-";const HKEEP=60,HEVERY=10*60*1000,SAVE_DELAY=1500;
+const STEPS=[["kikaku","企画書"],["chara","キャララフ"],["plot","プロット"],["name","ネーム"],["shita","下書き"],["sakuga","作画"],["tone","トーン仕上げ"]];
+const MERGED=["shita","sakuga","tone"],MATOME=["matome","作画まとめ（下書き〜トーン）"];
+const PAR=new Set(["chara","plot"]); // 同じ原稿の中で、同時に進めてよい工程
+const SNAME=Object.fromEntries([...STEPS,MATOME]);
+const SHORT={kikaku:"企画",chara:"キャラ",plot:"プロット",name:"ネーム",shita:"下書",sakuga:"作画",tone:"トーン",matome:"作画"};
+const COLORS=["#f05a28","#2563eb","#20a46b","#8e44ad","#d18f00","#00897b","#d81b60","#6d4c41"];
+const DMODE=[["full","作業する"],["light","軽い作業だけ"],["off","休み"]];
+const EKIND=[["off","完全に休み（作業しない）"],["light","軽い作業だけできる"],["none","予定だけ（作業はふつう）"]];
+const EHALF=[["all","終日"],["am","午前"],["pm","午後"]];
+const JMODE=[["late","ぎりぎり逆算（空いた日は休み）"],["early","あいてるときに詰め込む"]];
+const DAYS=[0,...Array.from({length:60},(_,i)=>(i+1)/2)],GAPS=[0,0.5,1,1.5,2,3,4,5]; // 日数：なし・0.5日きざみで30日まで（以前の0.3日は0.5日に読み替え）
+const WD="日月火水木金土";
+
+/* ==== 小道具 ==== */
+const $=s=>document.querySelector(s);
+function h(t,p,...k){const e=document.createElement(t);let val;for(const a in p||{}){const v=p[a];if(v==null||v===false)continue;if(a==="on")for(const ev in v)e.addEventListener(ev,v[ev]);else if(a==="value")val=v;else if(a==="class")e.className=v;else if(a in e&&a!=="style")e[a]=v;else e.setAttribute(a,v)}for(const c of k.flat(9))if(c!=null&&c!==false)e.append(c);if(val!==undefined)e.value=val;return e}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,"0");
+const fmtD=t=>{const d=new Date(t);return d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const DAY=864e5;
+const dn=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?Math.round(Date.UTC(+m[1],m[2]-1,+m[3])/DAY):null}; // 日付 → 日番号
+const ds=n=>{const d=new Date(n*DAY);return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())};
+const wdOf=n=>((n+4)%7+7)%7; // 0=日
+const md=n=>{const d=new Date(n*DAY);return (d.getUTCMonth()+1)+"/"+d.getUTCDate()};
+const mdw=n=>md(n)+"（"+WD[wdOf(n)]+"）";
+const dtx=v=>v===0?"なし":(v+"日");
+function ask(msg,okText,cancel){return new Promise(res=>{
+  const m=h("div",{class:"modal"},h("div",{class:"card"},h("p",{style:"white-space:pre-line"},msg),h("div",{class:"bar",style:"justify-content:flex-end;margin-top:12px"},
+    okText!==null?h("button",{class:"btn",on:{click:()=>{m.remove();res(false)}}},cancel||"やめる"):null,
+    h("button",{class:"btn pri",on:{click:()=>{m.remove();res(true)}}},okText||"OK"))));document.body.append(m)})}
+const notice=msg=>ask(msg,null);
+function choose(msg,opts){return new Promise(res=>{const m=h("div",{class:"modal"},h("div",{class:"card"},h("p",{style:"white-space:pre-line"},msg),
+  h("div",{class:"rows",style:"margin-top:10px"},opts.map(([v,t,sub])=>h("button",{class:"btn"+(v===opts[0][0]?" pri":""),style:"flex-direction:column;white-space:normal;padding:10px 14px",on:{click:()=>{m.remove();res(v)}}},t,sub?h("small",{style:"font-weight:500"},sub):null)),
+  h("button",{class:"btn",on:{click:()=>{m.remove();res(null)}}},"やめる"))));document.body.append(m)})}
+
+/* ==== 日本の祝日（計算で求める。春分・秋分は近似式） ==== */
+const holiCache={};
+function holidaysOf(y){if(holiCache[y])return holiCache[y];const H={};const at=(m,d)=>dn(y+"-"+pad(m)+"-"+pad(d));const add=(m,d,n)=>{H[at(m,d)]=n};
+  const nthMon=(m,k)=>{const f=at(m,1);return f+((1-wdOf(f)+7)%7)+(k-1)*7};const q=Math.floor((y-1980)/4);
+  add(1,1,"元日");H[nthMon(1,2)]="成人の日";add(2,11,"建国記念の日");if(y>=2020)add(2,23,"天皇誕生日");add(3,Math.floor(20.8431+0.242194*(y-1980))-q,"春分の日");
+  add(4,29,"昭和の日");add(5,3,"憲法記念日");add(5,4,"みどりの日");add(5,5,"こどもの日");H[nthMon(7,3)]="海の日";add(8,11,"山の日");
+  H[nthMon(9,3)]="敬老の日";add(9,Math.floor(23.2488+0.242194*(y-1980))-q,"秋分の日");H[nthMon(10,2)]="スポーツの日";add(11,3,"文化の日");add(11,23,"勤労感謝の日");
+  const ks=Object.keys(H).map(Number).sort((a,b)=>a-b);for(const k of ks)if(H[k+2]&&!H[k+1]&&wdOf(k+1)!==0)H[k+1]="国民の休日";
+  for(const k of ks)if(wdOf(k)===0){let n=k+1;while(H[n])n++;H[n]="振替休日"}
+  return holiCache[y]=H}
+const holi=n=>holidaysOf(new Date(n*DAY).getUTCFullYear())[n]||"";
+
+/* ==== 保存形式 ==== */
+const pack=obj=>JSON.stringify({app:"gf-calendar",v:1,saved:Date.now(),data:obj});
+function unpack(text){const e=JSON.parse(text);if(!e||e.app!=="gf-calendar"||typeof e.data!=="object")throw new Error("format");return e.data}
+
+/* ==== 進捗アプリのログイン確認（Firebase Auth だけを読む） ==== */
+const FIREBASE_CONFIG={apiKey:"AIzaSyAnIPvd11eoXEnB-XKfLiAzs3FHKxL_MeQ",authDomain:"ganbare-fighter.firebaseapp.com",projectId:"ganbare-fighter",appId:"1:352660078772:web:bcf63fe0aea39a5cdc17e1"};
+const FB_BASE="https://www.gstatic.com/firebasejs/10.14.1/";
+let appUser=null;
+const APPCHECK_SITE_KEY="6Lf3hEEuAAAAAJ8z6NS7FOFZ8fMQtzXj40PEHyOl"; // index.html と同じ
+let FS=null; // 進捗アプリ（Firestore）への連携用 {fs, db}
+async function appLogin(){
+  if(window.CAL_FAKE_AUTH)return window.CAL_FAKE_AUTH;
+  const [a,au,fs]=await Promise.all([import(FB_BASE+"firebase-app.js"),import(FB_BASE+"firebase-auth.js"),import(FB_BASE+"firebase-firestore.js")]);
+  const app=a.initializeApp(FIREBASE_CONFIG);
+  if(APPCHECK_SITE_KEY){try{if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))self.FIREBASE_APPCHECK_DEBUG_TOKEN=true;
+    const ac=await import(FB_BASE+"firebase-app-check.js");ac.initializeAppCheck(app,{provider:new ac.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY),isTokenAutoRefreshEnabled:true})}catch(e){console.warn("App Check を開始できませんでした",e)}}
+  FS={fs,db:fs.getFirestore(app)};
+  const auth=au.getAuth(app);
+  return new Promise(res=>{const off=au.onAuthStateChanged(auth,u=>{off();res(u?{id:String(u.email||"").split("@")[0],uid:u.uid}:null)})})}
+// 閲覧専用のアカウントは使えない。進捗アプリが端末に残すメモ（gf.role.v1）で判定する
+function cachedRole(uid){try{const o=JSON.parse(localStorage.getItem("gf.role.v1")||"null");return o&&o.uid===uid?o.role:null}catch(e){return null}}
+function showViewerOnly(name){screen(h("h2",{},"👀 閲覧専用のアカウントです"),h("p",{},name+"は、進捗を作る側のアカウントで使えます。閲覧専用のアカウントでは使えません。"),h("a",{class:"btn pri",href:"index.html"},"進捗アプリへ戻る"))}
+async function roleOf(u){const c=cachedRole(u.uid);if(c)return c;if(window.CAL_FAKE_AUTH)return u.role||"editor";
+  try{const {fs,db}=FS;const d=await fs.getDoc(fs.doc(db,"users",u.uid,"profile","main"));const r=d.exists()&&d.data().role==="viewer"?"viewer":"editor";try{localStorage.setItem("gf.role.v1",JSON.stringify({uid:u.uid,role:r}))}catch(e){}return r}catch(e){return "editor"}}
+function showNeedApp(msg){screen(h("h2",{},"🔐 進捗アプリにログインしてください"),h("p",{},msg||"原稿カレンダーは、GANBARE-fighter に自分のIDでログインしているときに使えます。"),h("a",{class:"btn pri",href:"index.html"},"進捗アプリを開く"))}
+async function boot(){
+  status("確認中…");
+  try{appUser=await appLogin()}catch(e){status("");showNeedApp("進捗アプリのログイン状態を確認できませんでした。通信を確認して、再読み込みしてください。");return}
+  status("");if(!appUser)return showNeedApp();
+  if(await roleOf(appUser)==="viewer")return showViewerOnly("原稿カレンダー");
+  MAIN="cal-"+appUser.uid+"-main.json";HPRE="cal-"+appUser.uid+"-hist-";
+  $("#who").textContent="ID："+appUser.id;
+  CACHE="gf.cal.cache.v1."+appUser.uid;if(!loadCache())data=normData(window.CAL_DEMO?window.CAL_DEMO():{});openApp()}
+
+/* ==== Googleドライブ（appDataFolder） ==== */
+let token=null,tokenExp=0,tokenClient=null;
+class NeedAuth extends Error{}
+function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts)return res();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=res;s.onerror=()=>rej(new Error("gis"));document.head.append(s)})}
+function getToken(hint){return new Promise((res,rej)=>{
+  tokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:SCOPE,callback:()=>{},...(hint?{hint}:{})}); // hint：前回のGoogleアカウント（アカウント選びを省く）
+  tokenClient.callback=r=>{if(r.error)return rej(new Error(r.error));if(!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))return rej(new Error("scope"));token=r.access_token;tokenExp=Date.now()+((+r.expires_in||3600)-120)*1000;res()};
+  tokenClient.error_callback=e=>rej(new Error(e&&e.type||"popup"));
+  tokenClient.requestAccessToken({prompt:"",...(hint?{hint,login_hint:hint}:{})})})}
+async function api(method,url,body,ctype){
+  if(!token||Date.now()>tokenExp)throw new NeedAuth();
+  const r=await fetch(url,{method,headers:{Authorization:"Bearer "+token,...(ctype?{"Content-Type":ctype}:{})},body,cache:"no-store"});
+  if(r.status===401){token=null;throw new NeedAuth()}
+  if(!r.ok)throw new Error("drive "+r.status);return r}
+const DA="https://www.googleapis.com/drive/v3/files",DU="https://www.googleapis.com/upload/drive/v3/files";
+const gdrive={
+  async signIn(hint){await loadGIS();await getToken(hint);try{return ((await (await api("GET",DA.replace("/files","/about")+"?fields=user(emailAddress)")).json()).user||{}).emailAddress||""}catch(e){return ""}},
+  left:()=>token?tokenExp-Date.now():0,
+  async signOut(){if(token&&window.google)try{google.accounts.oauth2.revoke(token,()=>{})}catch(e){}token=null},
+  connected:()=>!!token&&Date.now()<tokenExp,
+  async list(){let out=[],pt="";do{const j=await (await api("GET",DA+"?spaces=appDataFolder&pageSize=1000&orderBy=modifiedTime%20desc&fields=nextPageToken,files(id,name,modifiedTime)"+(pt?"&pageToken="+encodeURIComponent(pt):""))).json();out=out.concat(j.files||[]);pt=j.nextPageToken}while(pt);return out},
+  async read(id){return (await api("GET",DA+"/"+id+"?alt=media")).text()},
+  async meta(id){return (await api("GET",DA+"/"+id+"?fields=id,modifiedTime")).json()},
+  async create(name,text){const b="gfc"+uid();const body="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name,parents:["appDataFolder"],mimeType:"application/json"})+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+text+"\r\n--"+b+"--";
+    return (await api("POST",DU+"?uploadType=multipart&fields=id,modifiedTime",body,"multipart/related; boundary="+b)).json()},
+  async update(id,text){return (await api("PATCH",DU+"/"+id+"?uploadType=media&fields=id,modifiedTime",text,"application/json")).json()},
+  async remove(id){await api("DELETE",DA+"/"+id)}
+};
+const drive=window.CAL_FAKE_DRIVE||gdrive;
+
+/* ==== 進捗アプリ（GANBARE-fighter）との連携 ====
+  カレンダー → 進捗アプリ：作品名（作品名＋話数）と〆切、作業なしの工程だけを、新しい作品として1回だけ書き出す（あとから直さない）。
+  進捗アプリ → カレンダー：連携した作品が100%（完成）になったら、カレンダーの原稿を完成日で完了にして「終わった原稿」へ。
+  進捗アプリだけで作った作品は読み込まない。進捗アプリで消されたら、つながりだけ切る。 */
+const FMAX=15,FEXP=90*864e5; // 進捗アプリの作品数の上限・自動削除の日数（index.html と同じ）
+const fsFighter={
+  async all(){const {fs,db}=FS;const snap=await fs.getDocs(fs.collection(db,"users",appUser.uid,"works"));return snap.docs.map(d=>{const v=d.data()||{};let upd=0;try{upd=v.updatedAt&&v.updatedAt.toMillis?v.updatedAt.toMillis():0}catch(e){}return {id:d.id,title:str(v.title),due:+v.due>0?+v.due:null,doneAt:+v.doneAt>0?+v.doneAt:null,stages:obj(v.stages),off:obj(v.off),upd}})},
+  async get(ids){const {fs,db}=FS;return (await Promise.all(ids.map(id=>fs.getDoc(fs.doc(db,"users",appUser.uid,"works",id))))).filter(d=>d.exists()).map(d=>{const v=d.data()||{};let upd=0;try{upd=v.updatedAt&&v.updatedAt.toMillis?v.updatedAt.toMillis():0}catch(e){}return {id:d.id,doneAt:+v.doneAt>0?+v.doneAt:null,stages:obj(v.stages),off:obj(v.off),upd}})},
+  async create(w){const {fs,db}=FS;const id="w"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),now=Date.now(),T=fs.Timestamp.fromMillis;
+    await fs.setDoc(fs.doc(db,"users",appUser.uid,"works",id),{title:w.title,due:w.due,off:w.off,stages:w.stages,shared:[],createdAt:T(now),updatedAt:T(now),expireAt:T(now+FEXP),t:now});return id}};
+const fighter=window.CAL_FAKE_FS||fsFighter;
+const FNM=k=>k==="matome"?"作画まとめ":SNAME[k];const FSTG={name:"name",shita:"draft",sakuga:"art",tone:"tone",matome:"art"}; // カレンダーの工程 → 進捗アプリの工程
+function toFighter(j){ // 進捗アプリの6工程：プロット／ネーム／下書き／作画／トーン／その他
+  const by=Object.fromEntries(j.steps.map(s=>[s.k,s]));const off={},stages={plot:[],name:[],draft:[],art:[],tone:[],etc:[]};
+  if(by.plot&&by.plot.skip)off.plot=true;if(by.name&&by.name.skip)off.name=true;
+  if(j.merge){if(by.matome&&by.matome.skip){off.draft=off.art=off.tone=true}}
+  else{if(by.shita&&by.shita.skip)off.draft=true;if(by.sakuga&&by.sakuga.skip)off.art=true;if(by.tone&&by.tone.skip)off.tone=true}
+  for(const k of ["kikaku","chara"])if(by[k]&&by[k].on)stages.etc.push({n:SNAME[k],total:1,done:by[k].done?1:0});
+  if(!stages.etc.length)off.etc=true;
+  // 2分割・3分割した工程は、進捗アプリの内訳を ①②③ に分けて書く（それぞれ 0/1。あとから進捗アプリでページ数などに変えてよい）
+  for(const st of j.steps){const a=arr(st.sub);if(a.length<2||st.skip||!FSTG[st.k])continue;
+    stages[FSTG[st.k]].push(...a.map((x,i)=>({n:FNM(st.k)+CIRC[i+1],total:1,done:x.done?1:0})))}
+  const d=dn(j.due);let due=null;if(d!=null){const x=new Date(d*DAY);due=new Date(x.getUTCFullYear(),x.getUTCMonth(),x.getUTCDate(),23,59).getTime()}
+  return {title:jobName(j).slice(0,100),due,off,stages}}
+const localDate=ms=>{const d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+async function linkJob(j){
+  if(!j.due&&!await ask("〆切が入っていません。〆切なしで進捗アプリに連携しますか？","連携する"))return;
+  status("進捗アプリに連携中…");
+  try{const all=await fighter.all();
+    if(j.fprev&&all.some(d=>d.id===j.fprev)){j.fid=j.fprev;j.fprev="";audit("進捗アプリに再連携："+jobName(j));touch(j);status("進捗アプリの前の作品につなぎ直しました");render();syncFighter();return} // 再連携：前の作品が残っていれば、つなぎ直す
+    const n=all.length;if(n>=FMAX){status("");notice("進捗アプリの作品が上限（"+FMAX+"作品）に達しています。\n進捗アプリで作品を減らしてから連携してください。");return}
+    j.fid=await fighter.create(toFighter(j));audit("進捗アプリに連携："+jobName(j));touch(j);status("進捗アプリに連携しました");render()}
+  catch(e){status("進捗アプリに連携できませんでした（通信を確認）",true)}}
+// 進捗アプリだけで作った作品を、カレンダーの原稿として読み込む（作品名・〆切・作業なし・100%の工程だけ。日数は未記入）
+// 読み込んだ原稿は、その作品と連携した状態になる（以後、進捗アプリで100%になると、ここも完了になる）
+async function importFighter(){status("進捗アプリを確認中…");let all;
+  try{all=await fighter.all()}catch(e){status("進捗アプリを読めませんでした（通信を確認）",true);return}status("");
+  const used=new Set(data.jobs.flatMap(j=>[j.fid,j.fprev]).filter(Boolean));
+  const cand=all.filter(w=>!used.has(w.id)&&!w.doneAt&&(w.title||"").trim());const fin=all.filter(w=>!used.has(w.id)&&w.doneAt).length;
+  if(!cand.length){notice("読み込める作品はありません。\n（カレンダーにすでにある作品・完成した作品・作品名が空の作品は読み込みません）");return}
+  const pick=new Set(cand.map(w=>w.id));
+  const m=modal(h("h2",{},"📥 進捗アプリから読み込む"),h("p",{class:"note"},"作品名・〆切・作業なしの工程・100%の工程だけを読み込みます。日数は「未記入」になるので、あとで原稿ごとに入れてください。読み込んだ原稿は、進捗アプリの作品と連携します。"+(fin?"\n完成済みの作品（"+fin+"件）は読み込みません。":"")),
+    h("div",{style:"display:grid;gap:6px;margin:10px 0"},cand.map(w=>h("label",{class:"chk"},h("input",{type:"checkbox",checked:true,on:{change:e=>{e.target.checked?pick.add(w.id):pick.delete(w.id)}}}),(w.title||"").trim()+"　",h("span",{class:"note"},w.due?"〆切 "+mdw(dn(localDate(w.due))):"〆切なし")))),
+    h("div",{class:"bar gobar"},h("button",{class:"btn go",on:{click:()=>{const ws=cand.filter(w=>pick.has(w.id));let n=0;
+      for(const w of ws){const j=fromFighter(w);data.jobs.push(j);fStepsDone(j,w);j.mode=j.due?"late":"early";audit("進捗アプリから読み込み："+jobName(j));n++}
+      if(n){touch();notice("✓ "+n+"作品を読み込みました。「日数が未記入の原稿」から、工程ごとに日数を入れてください。")}m.remove();render()}}},"✓ 読み込む")))}
+function fromFighter(w){const off=w.off||{},etc=Array.isArray(w.stages.etc)?w.stages.etc:[];const has=n=>etc.some(it=>it&&it.n===n);
+  const MAP={plot:"plot",name:"name",shita:"draft",sakuga:"art",tone:"tone"};
+  const steps=STEPS.map(([k])=>OPT.has(k)?{k,on:has(SNAME[k]),unset:true}:{k,skip:!!off[MAP[k]],unset:!off[MAP[k]]});
+  return normJob({title:w.title.trim(),due:w.due?localDate(w.due):"",mode:w.due?"late":"early",color:data.jobs.length%COLORS.length,fid:w.id,steps})}
+async function unlinkJob(j){if(!await ask("「"+jobName(j)+"」の連携をやめますか？\n進捗アプリの作品は消えずに残ります（連携していないあいだは、完成してもカレンダーには反映されません）。\nもう一度「連携する」を押すと、同じ作品につなぎ直します。","連携をやめる"))return;
+  j.fprev=j.fid;j.fid="";audit("連携をやめる："+jobName(j));touch(j);render()}
+let fsyncing=false,fsyncAt=0;
+// 進捗アプリの工程が100%か（進捗アプリと同じ計算：項目ごとの%の平均を四捨五入）
+const fFull=(d,k)=>{const a=Array.isArray(d.stages[k])?d.stages[k]:[];if(!a.length)return false;const p=a.reduce((x,it)=>x+(+it.total>0?Math.min(100,(+it.done||0)/it.total*100):0),0)/a.length;return Math.round(p)>=100};
+function doneStep(st,dd){for(const x of [st,...arr(st.sub)]){if(x!==st&&x.done)continue;x.aS=x.aS||dd;x.done=dd;x.left="";x.pinS=x.pinE=x.pinH="";x.mv=false}}
+function fStepsDone(j,d){const off=d.off||{},by=Object.fromEntries(j.steps.map(s=>[s.k,s])),hit=[];
+  const etc=k=>{const a=Array.isArray(d.stages.etc)?d.stages.etc:[];const it=a.find(it=>it&&it.n===SNAME[k]);return !!(it&&+it.total>0&&+it.done>=+it.total)};
+  const chk={kikaku:()=>etc("kikaku"),chara:()=>etc("chara"),plot:()=>!off.plot&&fFull(d,"plot"),name:()=>!off.name&&fFull(d,"name"),
+    shita:()=>!off.draft&&fFull(d,"draft"),sakuga:()=>!off.art&&fFull(d,"art"),tone:()=>!off.tone&&fFull(d,"tone"),
+    matome:()=>{const ks=["draft","art","tone"].filter(k=>!off[k]);return ks.length>0&&ks.every(k=>fFull(d,k))}};
+  const td=today(),ud=d.upd?localDate(d.upd):td,dd=dn(ud)<dn(td)?ud:td;const o=PLAN&&PLAN.jobs.get(j.id);let early=false;
+  // 分けた工程：進捗アプリの内訳「ネーム①」などが100%になったら、その①②③だけ完了
+  for(const st of j.steps){const a=arr(st.sub);if(a.length<2||st.done||st.skip||!FSTG[st.k])continue;const items=Array.isArray(d.stages[FSTG[st.k]])?d.stages[FSTG[st.k]]:[];
+    a.forEach((x,i)=>{if(x.done)return;const nm=FNM(st.k)+CIRC[i+1],it=items.find(it=>it&&it.n===nm);if(!(it&&+it.total>0&&+it.done>=+it.total))return;
+      const u=o&&o.units.find(v=>v.st===x);x.aS=x.aS||(u&&u.s!=null?ds(Math.min(u.s>>1,dn(dd))):dd);x.done=dd;x.left="";x.pinS=x.pinE=x.pinH="";x.mv=false;hit.push(nm);audit("進捗アプリで100%→完了："+jobName(j)+" "+nm)});
+    syncParts(j)}
+  for(const st of j.steps){if(st.done||st.skip||(OPT.has(st.k)&&!st.on)||!chk[st.k]||!chk[st.k]())continue;
+    const u=o&&o.units.filter(x=>x.par===st).pop();const pe=u&&u.e!=null?(u.e-1)>>1:null;if(pe!=null&&dn(dd)<pe)early=true;
+    st.aS=st.aS||(u&&u.s!=null?ds(Math.min(u.s>>1,dn(dd))):dd);doneStep(st,dd);hit.push(SNAME[st.k]);audit("進捗アプリで100%→完了："+jobName(j)+" "+SNAME[st.k])}
+  if(hit.length&&early&&j.steps.some(s=>!s.skip&&(!OPT.has(s.k)||s.on)&&!s.done)){j.mode="early";hit.pulled=true}
+  return hit}
+// local=true：進捗アプリがこの端末に残した「端末メモ」だけを見る（Firebaseの読み取り0回）。見つからない作品は、消えたとは判断しない
+function memoDocs(){try{const m=JSON.parse(localStorage.getItem("gf.fighter.memo.v1")||"null");if(!m||m.uid!==appUser.uid||!m.works)return null;
+  return Object.entries(m.works).map(([id,v])=>({id,doneAt:+v.doneAt>0?+v.doneAt:null,stages:obj(v.stages),off:obj(v.off),upd:+v.upd||0}))}catch(e){return null}}
+async function syncFighter(local){const linked=data&&data.jobs.filter(j=>j.fid&&!j.archived);if(!linked||!linked.length||fsyncing)return;
+  let list;if(local===true){list=(window.CAL_FAKE_MEMO||memoDocs)();if(!list)return}fsyncing=true;
+  try{if(!list){list=await fighter.get([...new Set(linked.map(j=>j.fid))]);fsyncAt=Date.now()}const docs=new Map(list.map(d=>[d.id,d]));const done=[],lost=[],partial=[];
+    for(const j of linked){const d=docs.get(j.fid);
+      if(!d){if(local===true)continue;j.fid="";lost.push(jobName(j));audit("進捗アプリで消えたため連携を解除："+jobName(j));continue}
+      if(d.doneAt){const dd=localDate(d.doneAt);for(const st of j.steps)if(!st.done&&!st.skip&&(!OPT.has(st.k)||st.on)){st.aS=st.aS||dd;doneStep(st,dd)}
+        j.archived=true;j.fdone=dd;done.push(jobName(j));audit("進捗アプリで完成→完了："+jobName(j));continue}
+      const r=fStepsDone(j,d);if(r.length){partial.push(jobName(j)+"："+r.join("・")+(j.mode==="early"&&r.pulled?"（くりあげ）":""))}}
+    if(done.length||lost.length||partial.length){touch();render();notice([partial.length?"✓ 進捗アプリで100%になった工程を、完了にしました（早く終わった分は、うしろの付箋をくりあげています）：\n・"+partial.join("\n・"):"",done.length?"👑 進捗アプリで完成した原稿を、完了にして「終わった原稿」へ移しました：\n・"+done.join("\n・"):"",lost.length?"進捗アプリで見つからなかったため、連携を外しました（カレンダーの原稿は残っています）：\n・"+lost.join("\n・"):""].filter(Boolean).join("\n\n"))}}
+  catch(e){console.warn("進捗アプリを確認できませんでした",e)}
+  fsyncing=false;if(data)render()}
+// 進捗アプリでカラーテーマを変えたら、こちらも合わせる（同じ保存場所 mangaProgress.theme.v1 を読む）
+window.addEventListener("storage",e=>{if(e.key!=="mangaProgress.theme.v1")return;const t=e.newValue;if(t&&t!=="sunset")document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme});
+// 進捗アプリの完了は、ふだんは「端末メモ」で受け取る（開いた時・進捗アプリが別タブで保存した時）。Firebaseから読むのは「🔄 いま確認する」を押した時だけ
+window.addEventListener("storage",e=>{if(e.key==="gf.fighter.memo.v1"&&data)syncFighter(true)});
+
+/* ==== データ（知らない項目もそのまま残す） ==== */
+const arr=x=>Array.isArray(x)?x.filter(y=>y&&typeof y==="object"):[];
+const str=x=>typeof x==="string"?x:(typeof x==="number"?String(x):"");
+const obj=x=>x&&typeof x==="object"&&!Array.isArray(x)?x:{};
+const oneOf=(v,list,def)=>list.includes(v)?v:def;
+const num=(v,list,def)=>{v=+v;return list.includes(v)?v:def};
+const dstr=v=>dn(v)!=null?str(v).slice(0,10):"";
+const kindsOf=merge=>merge?["kikaku","chara","plot","name","matome"]:STEPS.map(x=>x[0]);
+const DEF_SKIP={shita:true}; // はじめから「なし」の工程
+const DEF_STEP={kikaku:[0.5,1,0],chara:[0.5,1,0],plot:[1,1,0],name:[5,0,1],shita:[3,0,0],sakuga:[7,0,0],tone:[2,0,1],matome:[9,0,1]}; // [日数, 軽い作業か, うしろの予備日]
+const OPT=new Set(["kikaku","chara"]); // いつもはない作業（必要なときだけ追加）
+function normPS(o,k){o=obj(o);const d=DEF_STEP[k];o.k=k;if(OPT.has(k))o.on=o.on===undefined?(o.days!==undefined&&+o.days>0):!!o.on;else o.skip=o.skip===undefined?(o.days!==undefined?!(+o.days>0):!!DEF_SKIP[k]):!!o.skip;if(o.days!==undefined&&!(+o.days>0))o.days=d[0]||1;if(+o.days===0.3)o.days=0.5;o.days=num(o.days,DAYS,d[0]);o.light=o.light===undefined?!!d[1]:!!o.light;o.side=!!o.side;if(o.side)o.light=true;o.gap=num(o.gap,GAPS,d[2]);return o}
+function normPreset(p){p=obj(p);p.id=p.id||uid();p.name=str(p.name)||"プリセット";p.merge=!!p.merge;p.steps=obj(p.steps);for(const k of [...STEPS.map(x=>x[0]),"matome"])p.steps[k]=normPS(p.steps[k],k);return p}
+function normStep(s,k){s=normPS(s,k);s.unset=!!s.unset&&!s.done;for(const f of ["done","aS","pinS","pinE"])s[f]=dstr(s[f]);s.pinH=s.pinS&&typeof s.pinH==="string"?s.pinH.replace(/[^pa]/g,""):"";s.mv=!!(s.mv&&s.pinS);s.left=s.left===""||s.left==null||isNaN(+s.left)?"":+s.left;return s}
+// 分割（①②③）：ネーム・下書き・作画・トーン・作画まとめ。各工程の st.parts＝分割数（1〜3。押した工程より後ろも同じ数に）、st.sub＝分割ごとの日数・完了・固定
+const SPLIT=new Set(["name","shita","sakuga","tone","matome"]),CIRC=["","①","②","③"];
+function splitDays(t,n){const b=Math.max(.5,Math.floor(t/n*2)/2);const a=Array(n-1).fill(b);a.push(Math.max(.5,Math.round((t-b*(n-1))*2)/2));return a}
+function normSub(x,days){x=obj(x);x.days=DAYS.includes(+x.days)&&+x.days>0?+x.days:days;for(const f of ["done","aS","pinS","pinE"])x[f]=dstr(x[f]);
+  x.pinH=x.pinS&&typeof x.pinH==="string"?x.pinH.replace(/[^pa]/g,""):"";x.mv=!!(x.mv&&x.pinS);x.left=x.left===""||x.left==null||isNaN(+x.left)?"":+x.left;return x}
+function partsOf(st,n){const old=arr(st.sub);const tot=old.length?old.reduce((a,x)=>a+(+x.days||0),0):st.days;const dv=splitDays(tot,n);
+  if(old.length===n)return old.map((x,i)=>normSub(x,dv[i]));return dv.map((d,i)=>normSub(old.length===n?old[i]:{},d))}
+// 分割した工程の完了：ぜんぶ終わったら工程も完了
+function syncParts(j){for(const st of j.steps){const a=arr(st.sub);if(a.length<2)continue;
+  if(a.every(x=>x.done)){st.done=a.map(x=>x.done).sort().pop();st.aS=a.map(x=>x.aS||x.done).sort()[0]}else{st.done="";st.aS=""}st.days=a.reduce((t,x)=>t+x.days,0)}}
+function normJob(j){j=obj(j);j.id=j.id||uid();for(const f of ["title","ep","memo","fid","fprev","fdone"])j[f]=str(j[f]);j.due=dstr(j.due);j.release=dstr(j.release);j.from=dstr(j.from);
+  j.mode=oneOf(j.mode,["late","early"],"late");j.color=num(j.color,COLORS.map((_,i)=>i),0);j.merge=!!j.merge;j.archived=!!j.archived;
+  const old=Object.fromEntries(arr(j.steps).map(s=>[s.k,s]));j.steps=kindsOf(j.merge).map(k=>normStep(old[k],k));
+  const jp=num(j.parts,[1,2,3],1);delete j.parts; // 旧版（原稿ごとの分割数）は各工程に読み替え
+  for(const st of j.steps){if(SPLIT.has(st.k)){st.parts=num(st.parts,[1,2,3],jp);if(st.parts>1)st.sub=partsOf(st,st.parts);else delete st.sub}else{delete st.parts;delete st.sub}}syncParts(j);j.created=j.created||Date.now();j.updated=j.updated||j.created;return j}
+function normEv(e){e=obj(e);e.id=e.id||uid();e.title=str(e.title);e.start=dstr(e.start)||today();e.end=dstr(e.end)||e.start;if(dn(e.end)<dn(e.start))e.end=e.start;
+  e.kind=oneOf(e.kind,EKIND.map(x=>x[0]),"off");e.half=oneOf(e.half,EHALF.map(x=>x[0]),"all");return e}
+function normData(o){o=obj(o);o.v=1;const s=o.settings=obj(o.settings);
+  const wk=Array.isArray(s.week)?s.week:[];s.week=[0,1,2,3,4,5,6].map(i=>oneOf(wk[i],["full","light","off"],i===0?"off":i===6?"light":"full"));
+  s.holi=oneOf(s.holi,["full","light","off"],"light");s.useHoli=s.useHoli!==false;s.lightMax=num(s.lightMax,[1,2,3,4,5],3);
+  o.presets=arr(o.presets).map(normPreset);if(!o.presets.length)o.presets=[normPreset({name:"いつもの"}),normPreset({name:"作画まとめ",merge:true})];
+  o.jobs=arr(o.jobs).map(normJob);o.events=arr(o.events).map(normEv);o.log=arr(o.log);return o}
+function audit(msg){data.log.push({t:Date.now(),msg});if(data.log.length>300)data.log.splice(0,data.log.length-300)}
+// 日数が未記入の工程（進捗アプリから読み込んだ直後）が残っている原稿は、カレンダーに置かない
+const needDays=j=>j.steps.some(st=>st.unset&&!st.done&&!st.skip&&(!OPT.has(st.k)||st.on));
+const jobName=j=>(j.title||"（無題）")+(j.ep?" "+j.ep:"");
+function stepsFromPreset(p,merge){return kindsOf(merge).map(k=>normStep(JSON.parse(JSON.stringify(p.steps[k])),k))}
+
+/* ==== 自動スケジュール ====
+  時間の単位は「半日」（午前・午後）。1日の作業のしかた：作業する／軽い作業だけ／休み（曜日・祝日・予定で決まる）。
+  重い作業：その半日をひとりじめ。軽い作業：同じ半日に lightMax 件まで重ねられる（重い作業とは重ねない）。
+  原稿ごとに工程の順番は固定（キャララフとプロットだけ同時に進めてよい）。完了・固定した工程は動かさない。
+  原稿は〆切の早い順に、ぎりぎり逆算（〆切から後ろ向きに詰める）またはあいてるときに詰め込む（今日から隙間に入れる）で置く。
+  入りきらないときは、軽い作業の上限をこえて重ねて再挑戦し、それでもだめなら今日から詰めて「！」を出す。 */
+function dayModes(n){const s=data.settings;const b=s.useHoli&&holi(n)?s.holi:s.week[wdOf(n)];let am=b,pm=b;const RK={off:0,light:1,full:2};
+  for(const e of data.events){if(e.kind==="none")continue;const a=dn(e.start),z=dn(e.end);if(n<a||n>z)continue;
+    if(e.half!=="pm"&&RK[e.kind]<RK[am])am=e.kind;if(e.half!=="am"&&RK[e.kind]<RK[pm])pm=e.kind}
+  return [am,pm]}
+const nowSlot=()=>dn(today())*2+(new Date().getHours()>=13?1:0);
+let PLAN=null;
+// 同じ原稿の工程の順番。v が u より先でなければならないか（直接）。同じ工程なら①→②→③、ちがう工程なら同じ番号どうし（分割していない工程は全部と）
+const RANK={kikaku:0,chara:1,plot:1,name:2,shita:3,matome:3,sakuga:4,tone:5};
+const before1=(v,u)=>v!==u&&(v.k===u.k?v.p<u.p:RANK[v.k]<RANK[u.k]&&(!v.p||!u.p||v.np!==u.np||v.p===u.p));
+function ancestors(u,us){const out=new Set(),st=[u];while(st.length){const x=st.pop();for(const v of us)if(!out.has(v)&&before1(v,x)){out.add(v);st.push(v)}}return out}
+function descendants(u,us){const out=new Set(),st=[u];while(st.length){const x=st.pop();for(const v of us)if(!out.has(v)&&before1(x,v)){out.add(v);st.push(v)}}return out}
+// 自動で組むときの並び：順番を守りつつ、完了→固定（早い順）→ふだんの順（工程の順・番号の順）
+function chainOrder(us){const done=new Set(),out=[];while(out.length<us.length){const av=us.filter(u=>!done.has(u)&&us.every(v=>done.has(v)||!before1(v,u)));if(!av.length){out.push(...us.filter(u=>!done.has(u)));break}
+  const pick=av.find(u=>u.done)||av.filter(u=>u.fixed).sort((a,b)=>a.s-b.s)[0]||av.sort((a,b)=>RANK[a.k]-RANK[b.k]||a.p-b.p)[0];done.add(pick);out.push(pick)}return out}
+// 順番が入れかわってしまったとき（日数をふやした・分け方を変えた など）：✋動かした工程は自動に戻して組み直す。📌固定どうしで直せないときは「！」でお知らせ
+function plan(){let P;
+  for(let k=0;k<4;k++){P=plan0();let rel=false;
+    for(const [,o] of P.jobs)for(const [a,c] of orderBad(o)){const r=c.fixed&&c.moved?c:a.fixed&&a.moved?a:null;
+      if(r){const st=r.st;st.pinS=st.pinE=st.pinH="";st.mv=false;touch(o.j);rel=true}}
+    if(!rel)break}
+  for(const [,o] of P.jobs){const bad=orderBad(o);if(!bad.length)continue;o.late=true;
+    for(const [a,c] of bad.slice(0,2))o.warn.push("「"+c.name+"」が「"+a.name+"」より前になっています。固定（📌）した日にちを見直してください。")}
+  return P}
+function orderBad(o){const us=o.units.filter(u=>u.s!=null&&u.e!=null&&!u.done),out=[];
+  for(const a of us)for(const c of us)if(before1(a,c)&&c.s<a.e-a.gap)out.push([a,c]);return out}
+function plan0(){
+  const T=nowSlot(),K=data.settings.lightMax;const Hv=new Map(),Lt=new Map(),J=[],mc=new Map();
+  const mode=s=>{const d=s>>1;let m=mc.get(d);if(!m){m=dayModes(d);mc.set(d,m)}return m[s&1]};
+  const can=(s,light,over,u)=>{const m=mode(s);if(u&&u.side)return m!=="off";if(m==="off"||Hv.has(s))return false;if(light)return over||(Lt.get(s)||0)<K;return m==="full"&&!Lt.get(s)};
+  const take=(s,light,u)=>{if(u&&u.side)return;if(light)Lt.set(s,(Lt.get(s)||0)+1);else Hv.set(s,u);J.push([s,light])};
+  const undo=n=>{while(J.length>n){const [s,l]=J.pop();if(l)Lt.set(s,Lt.get(s)-1);else Hv.delete(s)}};
+  const out=new Map(),jobs=data.jobs.filter(j=>!j.archived&&!needDays(j));
+  for(const j of jobs){const us=[];syncParts(j);
+    j.steps.forEach((par,i)=>{if((par.skip||(OPT.has(par.k)&&!par.on))&&!par.done)return;const subs=arr(par.sub).length>1?par.sub:[par];
+      subs.forEach((st,pi)=>{const p=subs.length>1?pi+1:0,last=pi===subs.length-1;
+      const left=st.left!==""&&!st.done?st.left:st.days;
+      const u={j,st,par,i,p,np:subs.length>1?subs.length:0,key:par.k+(p?"#"+p:""),k:par.k,name:SNAME[par.k]+CIRC[p],light:par.light||par.side,side:par.side,gap:last?Math.round(par.gap*2):0,n:Math.max(1,Math.round(left*2)),slots:[],late:false};
+      if(st.done){u.done=true;const z=dn(st.done),a=Math.min(dn(st.aS)??z,z);u.s=a*2;u.e=z*2+2}
+      else if(st.pinS&&st.pinE&&dn(st.pinE)>=dn(st.pinS)){u.fixed=true;u.moved=!!st.mv;u.s=dn(st.pinS)*2+(st.pinH.includes("p")?1:0);u.e=dn(st.pinE)*2+2-(st.pinH.includes("a")?1:0);if(u.e<=u.s)u.e=u.s+1}
+      us.push(u)})});
+    out.set(j.id,{j,units:chainOrder(us),late:false,over:false,warn:[]})}
+  for(const [,o] of out)for(const u of o.units)if(u.fixed)for(let s=u.s;s<u.e;s++){if(mode(s)==="off"&&u.e-u.s>2)continue;take(s,u.light,u);u.slots.push(s)}
+  const groups=us=>{const g=[];for(const u of us){if(u.done)continue;const last=g[g.length-1];
+      if(last&&!u.fixed&&!last.fixed&&PAR.has(u.k)&&last.members.every(m=>PAR.has(m.k)))last.members.push(u);else g.push({members:[u],fixed:!!u.fixed})}
+    for(const x of g)x.gap=Math.max(...x.members.map(m=>m.gap));return g};
+  // 重い作業は、始めたら終わるまで他の原稿を入れない（休みの日はまたいでよい）。工程と工程のあいだの隙間には、ほかの原稿が入れる
+  const free=s=>!Hv.has(s)&&!Lt.get(s);
+  function win(from,n,bound,dir){ // dir=-1：from より前で、いちばん遅い窓／dir=1：from 以降で、いちばん早い窓
+    let t=dir<0?from-1:from;
+    while(dir<0?t>=bound:t<bound){
+      if(!(mode(t)==="full"&&free(t))){t+=dir;continue}
+      let c=0,k=t,bad=null;while((dir<0?k>=bound:k<bound)&&c<n){if(!free(k)){bad=k;break}if(mode(k)==="full")c++;if(c<n)k+=dir}
+      if(c===n)return dir<0?[k,t+1]:[t,k+1];
+      if(bad==null)return null;t=bad+dir}
+    return null}
+  function hold(w,m){for(let s=w[0];s<w[1];s++){if(mode(s)==="full"){take(s,false,m);m.slots.push(s)}else{Hv.set(s,"R");J.push([s,false])}}}
+  // 同じ原稿の順番は「つながり」（before1）で見る。番号のちがう①②は、たがいに待たなくてよい
+  const outs=(g,us)=>us.filter(v=>!g.members.includes(v)&&g.members.some(m=>before1(m,v)));
+  const lowFix=(g,us)=>{let B=-Infinity;for(const m of g.members)for(const f of ancestors(m,us))if(f.fixed)B=Math.max(B,f.e-f.gap);return B}; // 固定した前の工程のおわり（予備日のぶんは食い込んでよい）
+  function back(o,gs,E,due,over){const mark=J.length,S=new Map();
+    for(const u of o.units)if(u.fixed)S.set(u,u.s);
+    for(let gi=gs.length-1;gi>=0;gi--){const g=gs[gi];if(g.fixed)continue; /* 手動で動かした（固定した）工程は、ほかの原稿の工程と重なってもよい */
+      let up=(due+1)*2;for(const v of outs(g,o.units))if(S.has(v))up=Math.min(up,S.get(v));
+      const lim=up-g.gap,B=Math.max(E,lowFix(g,o.units));
+      for(const m of g.members){m.slots=[];
+        if(!m.light){const w=win(lim,m.n,B,-1);if(!w){undo(mark);return false}hold(w,m)}
+        else{for(let s=lim-1;m.slots.length<m.n;s--){if(s<B){undo(mark);return false}if(can(s,m.light,over,m)){take(s,m.light,m);m.slots.push(s)}}m.slots.reverse()}
+        S.set(m,m.slots[0])}}
+    return true}
+  function fwd(o,gs,E,over){const F=new Map(); // F：置いた工程のおわり＋予備日
+    for(const u of o.units)if(u.fixed)F.set(u,u.e+u.gap);
+    for(const g of gs){if(g.fixed)continue;
+      let cur=E;for(const m of g.members)for(const v of o.units)if(!g.members.includes(v)&&before1(v,m)&&F.has(v))cur=Math.max(cur,F.get(v));
+      for(const m of g.members){m.slots=[];if(!m.light){const w=win(cur,m.n,cur+4000,1);if(w)hold(w,m)}else for(let s=cur;m.slots.length<m.n&&s<cur+4000;s++)if(can(s,m.light,over,m)){take(s,m.light,m);m.slots.push(s)}
+        if(m.slots.length<m.n)o.warn.push("「"+m.name+"」を置ける日が見つかりません（⚙ 設定の曜日を確認）");F.set(m,(m.slots.length?m.slots[m.slots.length-1]+1:cur)+m.gap)}}}
+  const fin=(o,due)=>{let late=false;for(const u of o.units)if(!u.done&&!u.fixed){u.s=u.slots.length?u.slots[0]:null;u.e=u.slots.length?u.slots[u.slots.length-1]+1:null}
+    for(const u of o.units){u.late=!u.done&&due!=null&&u.e!=null&&u.e>(due+1)*2;if(u.late)late=true}return late};
+  // 順番：①ぎりぎり逆算の原稿（〆切の遅い順に、〆切から後ろ向きに詰める）②あいてるときに詰め込む原稿（〆切の早い順に、今日から隙間に入れる）③入りきらなかった原稿（〆切の早い順に、今日から詰める）
+  const byDue=(a,b)=>(dn(a.j.due)??1e9)-(dn(b.j.due)??1e9),all=[...out.values()];
+  for(const o of all){o.gs=groups(o.units);o.E=T;for(const u of o.units)if(u.done)o.E=Math.max(o.E,u.e+u.gap)}
+  const fail=[];
+  for(const o of all.filter(o=>o.j.mode!=="early"&&dn(o.j.due)!=null).sort(byDue).reverse()){const due=dn(o.j.due);
+    if(!back(o,o.gs,o.E,due,false)){o.over=true;if(!back(o,o.gs,o.E,due,true))fail.push(o)}}
+  for(const o of all.filter(o=>o.j.mode==="early"||dn(o.j.due)==null).sort(byDue)){const due=dn(o.j.due),mk=J.length,w=o.warn.length,E0=dn(o.j.from)!=null?Math.max(o.E,dn(o.j.from)*2):o.E;fwd(o,o.gs,E0,false);
+    if(due!=null&&fin(o,due)){undo(mk);o.warn.length=w;fwd(o,o.gs,E0,true);o.over=true}}
+  for(const o of fail.sort(byDue))fwd(o,o.gs,o.E,true);
+  for(const o of all){o.late=fin(o,dn(o.j.due));if(o.warn.length)o.late=true}
+  // 日ごとの表
+  const days=new Map();const put=(d,x)=>{let a=days.get(d);if(!a)days.set(d,a=[]);a.push(x)};
+  for(const o of out.values())for(const u of o.units){if(u.s==null)continue;
+    const per=new Map();if(u.done){for(let d=u.s>>1;d<=(u.e-1)>>1;d++)per.set(d,[1,1])}else for(const s of u.slots){const d=s>>1;const x=per.get(d)||[0,0];x[s&1]=1;per.set(d,x)}
+    for(const [d,x] of per)put(d,{o,u,half:!(x[0]&&x[1])})}
+  const over=new Set();for(const [s,c] of Lt)if(c>K)over.add(s>>1);
+  return PLAN={jobs:out,days,over,mode:d=>mc.get(d)||dayModes(d),T}}
+
+/* ==== 状態・保存 ==== */
+let data=null,mainId=null,mainMod=null,lastHist=0,dirty=false,saveTimer=null,saving=Promise.resolve(),CACHE="";
+const tnow=new Date();let view={tab:"month",page:null,id:null,y:tnow.getFullYear(),m:tnow.getMonth()};
+function status(t,err){const s=$("#st");s.textContent=t;s.className="status"+(err?" err":"")}
+function saveCache(){try{localStorage.setItem(CACHE,JSON.stringify({data,dirty,mainId,mainMod}))}catch(e){}}
+function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE)||"null");if(c&&c.data){data=normData(c.data);dirty=!!c.dirty;mainId=c.mainId||null;mainMod=c.mainMod||null;return true}}catch(e){}return false}
+const offMsg=()=>gmem.get()&&!autoFail?(armAuto(),status("この端末に保存中（画面を押すと、Googleに自動でつなぎ直します）",true)):status("まだドライブに保存していません（この端末にだけ保存中）",true);
+function touch(j){if(j)j.updated=Date.now();dirty=true;saveCache();clearTimeout(saveTimer);if(drive.connected()&&mainId){status("未保存…");saveTimer=setTimeout(flush,SAVE_DELAY)}else{offMsg();acct()}}
+function flush(){clearTimeout(saveTimer);saving=saving.then(doSave,doSave);return saving}
+async function doSave(){
+  if(!dirty||!data)return;
+  if(!drive.connected()||!mainId){offMsg();acct();return}
+  const text=pack(data);status("保存中…");
+  try{const m=await drive.meta(mainId);
+    if(m.modifiedTime!==mainMod){await drive.create(HPRE+Date.now()+"-conflict.json",text);
+      data=normData(unpack(await drive.read(mainId)));mainMod=m.modifiedTime;dirty=false;saveCache();status("ほかの端末の変更を読み込みました",true);render();
+      notice("ほかの端末でカレンダーが更新されていたため、最新の内容を読み込みました。\nこの端末での直前の変更は「⚙ 設定 → 履歴」に「競合」として残してあります。");return}
+    dirty=false;const r=await drive.update(mainId,text);mainMod=r.modifiedTime;saveCache();
+    if(Date.now()-lastHist>HEVERY){await drive.create(HPRE+Date.now()+".json",text);lastHist=Date.now();prune().catch(()=>{})}
+    status("保存済み "+fmtD(Date.now()).slice(11));
+  }catch(e){dirty=true;saveCache();if(e instanceof NeedAuth){offMsg();acct()}else status("保存できませんでした（通信を確認）",true)}}
+async function prune(){const hs=(await drive.list()).filter(f=>f.name.startsWith(HPRE)).sort((a,b)=>a.modifiedTime<b.modifiedTime?1:-1);for(const f of hs.slice(HKEEP))await drive.remove(f.id)}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&dirty)flush()});
+addEventListener("beforeunload",()=>{if(dirty&&drive.connected())flush()});
+function screen(...kids){$("#app").replaceChildren(h("div",{class:"center"},h("div",{class:"card"},...kids)))}
+
+/* ==== Googleアカウント（右上のアイコン・フキダシ） ==== */
+/* Googleの接続を記憶して、切れたら自動でつなぎ直す（Googleの決まりで、接続は約1時間で切れる）
+  ・一度ログインすると、この端末に「つないだGoogleアカウント」を記憶（gf.gdrive.v1。カレンダーとカルテで共通。進捗アプリのIDごと）。
+  ・切れたとき・切れる10分前に、次に画面を押したとき（文字の入力中は除く）に、裏でつなぎ直す。Googleの小さな窓が一瞬出て、自動で閉じる。
+  ・つなぎ直せなかったときは、何度も出さない（このページを開き直すまで）。そのあいだも、この端末には保存している。 */
+const GKEY="gf.gdrive.v1";
+const gmem={all(){try{const o=JSON.parse(localStorage.getItem(GKEY)||"{}");return o&&typeof o==="object"?o:{}}catch(e){return {}}},
+  get(){return appUser&&this.all()[appUser.uid]||null},set(v){try{const o=this.all();if(v)o[appUser.uid]=v;else delete o[appUser.uid];localStorage.setItem(GKEY,JSON.stringify(o))}catch(e){}}};
+let autoArm=false,autoBusy=false,autoFail=false;
+const tokenLeft=()=>drive.left?drive.left():(drive.connected()?Infinity:0);
+function armAuto(){if(!data||!gmem.get()||autoFail||autoBusy)return;if(tokenLeft()>10*60e3)return;autoArm=true;if(drive===gdrive)loadGIS().catch(()=>{})}
+document.addEventListener("click",e=>{if(!autoArm||autoBusy)return;const t=e.target;if(t&&t.closest&&t.closest("input,textarea,select,[contenteditable],a[href],#acctw,#amenu"))return;
+  autoArm=false;autoBusy=true;connect(true).finally(()=>{autoBusy=false})},true);
+setInterval(armAuto,60e3);
+async function connect(silent){
+  $("#amenu").hidden=true;const mem=gmem.get();
+  if(drive===gdrive&&!GOOGLE_CLIENT_ID){notice("管理者向け：calendar.html の GOOGLE_CLIENT_ID が未設定です（README参照）。");return}
+  let mail="";try{mail=await drive.signIn(mem&&mem.email)}catch(err){if(silent===true){autoFail=true;offMsg();acct();return}notice(err.message==="gis"?"Googleのログイン部品を読み込めませんでした。通信を確認してください。":"Googleにログインできませんでした。もう一度お試しください。");acct();return}
+  autoFail=false;gmem.set({email:mail||(mem&&mem.email)||""});
+  if(mainId){status("保存中…");if(dirty)await flush();else status("Googleにつなぎ直しました");acct();return} // 途中でつなぎ直したとき：手元の変更を上げるだけ
+  status("同期中…");
+  try{const files=await drive.list();
+    const hs=files.filter(f=>f.name.startsWith(HPRE)).map(f=>Date.parse(f.modifiedTime)).sort((a,b)=>b-a);lastHist=hs[0]||0;
+    const main=files.find(f=>f.name===MAIN);
+    if(main){mainId=main.id;
+      if(dirty&&mainMod===main.modifiedTime){await flush()}
+      else{if(dirty&&(data.jobs.length||data.events.length)){await drive.create(HPRE+Date.now()+"-conflict.json",pack(data));
+          notice("ドライブにあるカレンダーを読み込みました。\nこの端末で未同期だった内容は「⚙ 設定 → 履歴」に「競合」として残してあります。")}
+        data=normData(unpack(await drive.read(main.id)));mainMod=main.modifiedTime;dirty=false}}
+    else{if(!data.log.length)audit("カレンダーを作成");const r=await drive.create(MAIN,pack(data));mainId=r.id;mainMod=r.modifiedTime;dirty=false}
+    saveCache();status("保存済み "+fmtD(Date.now()).slice(11));render()}
+  catch(e){status("同期できませんでした（通信を確認）",true)}
+  acct()}
+function acct(){const on=drive.connected();const b=$("#acct");b.classList.toggle("on",on);
+  b.setAttribute("aria-label",on?"Googleアカウント：接続中":"Googleアカウント：未接続");$("#tip").hidden=on||!data||(!!gmem.get()&&!autoFail)||!$("#amenu").hidden;$("#acctw").hidden=!data}
+function acctMenu(){const m=$("#amenu");if(!m.hidden){m.hidden=true;acct();return}$("#tip").hidden=true;const on=drive.connected();
+  m.replaceChildren(h("b",{},on?"✅ Googleドライブに保存中":"⚠ Googleに未接続"),
+    h("p",{class:"note"},on?"カレンダーは、あなたのGoogleドライブの「アプリ専用の隠しフォルダ」に保存されています。ほかの人には見えません。":"いまはこの端末にだけ保存しています。Googleアカウントでログインすると、ドライブ（アプリ専用の隠しフォルダ）に保存され、ほかの端末からも開けます。ほかの人には見えません。"),
+    on?h("button",{class:"btn sm",on:{click:async()=>{m.hidden=true;await flush();await drive.signOut();gmem.set(null);autoArm=false;offMsg();acct()}}},"接続を切る"):h("button",{class:"btn sm pri",on:{click:()=>connect()}},"Googleでログイン"),
+    h("p",{class:"note",style:"margin:8px 0 0"},"※ Googleの接続は約1時間ごとに切れますが、画面を押したときに自動でつなぎ直します（Googleの小さな窓が一瞬出て、すぐ閉じます）。「接続を切る」を押すまで、この端末で記憶します。"));m.hidden=false}
+setInterval(()=>{if(data)acct()},30000);
+
+/* ==== 画面の部品 ==== */
+const mount=(...k)=>$("#app").replaceChildren(...k.flat(9).filter(x=>x!=null&&x!==false&&x!==""));
+function modal(...kids){const m=h("div",{class:"modal",on:{click:e=>{if(e.target===m){m.remove();render()}}}},h("div",{class:"card"},...kids,h("div",{style:"text-align:right;margin-top:12px"},h("button",{class:"btn",on:{click:()=>{m.remove();render()}}},"閉じる"))));document.body.append(m);return m}
+function seg(o,k,opts,T){const box=h("div",{class:"seg",role:"radiogroup"});const draw=()=>box.replaceChildren(...opts.map(([v,t])=>h("button",{type:"button",class:o[k]===v?"on":"",role:"radio","aria-checked":String(o[k]===v),on:{click:()=>{o[k]=v;draw();T()}}},t)));draw();return box}
+function selN(o,k,list,fmt,T,lab){const s=h("select",{"aria-label":lab||"",on:{change:e=>{o[k]=+e.target.value;T()}}},list.map(v=>h("option",{value:String(v)},fmt(v))));s.value=String(o[k]);return s}
+function dateSel(get,set){const v=get()||"";const m=v.match(/^(\d{4})-(\d{2})-(\d{2})/)||[];
+  const Y=new Date().getFullYear(),ys=[];for(let y=Y-1;y<=Y+3;y++)ys.push(y);if(m[1]&&!ys.includes(+m[1]))ys.push(+m[1]);
+  const mk=(list,cur,lab,fmt)=>{const s=h("select",{"aria-label":lab},h("option",{value:""},lab),list.map(x=>h("option",{value:String(x)},fmt(x))));s.value=cur||"";return s};
+  const sy=mk(ys,m[1]?String(+m[1]):"","年",x=>x+"年"),sm=mk([...Array(12)].map((_,i)=>i+1),m[2]?String(+m[2]):"","月",x=>x+"月"),sd=mk([...Array(31)].map((_,i)=>i+1),m[3]?String(+m[3]):"","日",x=>x+"日");
+  const upd=()=>{if(!sy.value||!sm.value||!sd.value){if(!sy.value&&!sm.value&&!sd.value)set("");return}
+    const last=new Date(+sy.value,+sm.value,0).getDate();if(+sd.value>last)sd.value=String(last);set(sy.value+"-"+pad(sm.value)+"-"+pad(sd.value))};
+  for(const s of [sy,sm,sd])s.addEventListener("change",upd);return h("span",{class:"dsel"},sy,sm,sd)}
+const field=(lab,...el)=>[h("label",{class:"f"},lab),...el];
+function chip(o,u,half){const late=u.late,cls="ch"+(u.side?" lt sd":u.light?" lt":"")+(half?" half":"")+(late?" late":"")+(u.done?" done":"");
+  return h("span",{class:cls,style:"--c:"+COLORS[o.j.color],title:jobName(o.j)+"："+u.name+(half?"（半日）":"")},(late?"！":""),h("span",{class:"jt"},(o.j.title||"無題").slice(0,6)+" "),SHORT[u.k]+CIRC[u.p||0]+(half?"½":""))}
+function dueLeft(j){const d=dn(j.due);if(d==null)return"";const n=d-dn(today());return n<0?"〆切を"+(-n)+"日すぎています":n===0?"今日が〆切":"〆切まであと"+n+"日"}
+
+/* ==== 描画 ==== */
+function openApp(){$("#bset").hidden=false;render();acct();armAuto();if(!drive.connected())offMsg();syncFighter(true)}
+function render(){if(!data)return;plan();
+  const tabs=h("div",{class:"tabs2"},[["month","📅 カレンダー"],["jobs","📚 原稿リスト"]].map(([k,t])=>h("button",{class:view.tab===k?"on":"",on:{click:()=>{view.tab=k;render()}}},t)));
+  const late=[...PLAN.jobs.values()].filter(o=>o.late);
+  const al=late.length?h("button",{class:"alert",on:{click:()=>openJob(late[0].j.id)}},"！ 〆切に間に合わない原稿があります",h("small",{},late.map(o=>jobName(o.j)).join("、")+"（押すと最初の原稿を開きます）")):null;
+  const body=view.tab==="jobs"?renderJobs():renderMonth();
+  const lk=data.jobs.some(j=>j.fid&&!j.archived);
+  const fbar=lk?h("div",{class:"fbar"},h("span",{},fsyncing?"🔗 進捗アプリを確認中…":"🔗 進捗アプリを別の端末で100%にした分の完了を読みこみます"+(fsyncAt?"（"+hm(fsyncAt)+"に確認）":"")),h("button",{class:"btn sm",disabled:fsyncing,on:{click:()=>syncFighter()}},"🔄 いま確認する")):null;
+  mount(tabs,al,view.tab==="jobs"?fbar:null,body,view.tab==="jobs"?null:fbar);drawJobModal()}
+function hm(t){const d=new Date(t);return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")}
+/* 原稿の詳細は、大きなポップアップで開く（うしろのカレンダーはそのまま） */
+// 原稿のポップアップ：開いたときの内容を覚えておき、「元に戻す」で戻せるようにする（変更はその場でカレンダーに反映）
+function openJob(id){const j=data.jobs.find(x=>x.id===id);view.mj=id;view.mjv={};view.mjSnap=j?JSON.stringify(j):null;render()}
+function closeJob(){view.mj=null;view.mjv=null;view.mjSnap=null;const m=document.querySelector(".modal.jobm");if(m)m.remove();render()}
+function jobChanged(){const j=view.mj&&data.jobs.find(x=>x.id===view.mj);return !!(j&&view.mjSnap&&JSON.stringify(j)!==view.mjSnap)}
+function saveJob(){const j=view.mj&&data.jobs.find(x=>x.id===view.mj);if(j&&jobChanged()){audit("原稿を保存："+jobName(j));touch(j);toast("💾 保存しました："+jobName(j))}closeJob()}
+function cancelJob(){const j=view.mj&&data.jobs.find(x=>x.id===view.mj);
+  if(j&&jobChanged()){const old=JSON.parse(view.mjSnap);for(const k of Object.keys(j))delete j[k];Object.assign(j,old);audit("原稿の変更を元に戻す："+jobName(j));touch(j);toast("↩ 開く前の内容に戻しました")}closeJob()}
+// 外側を押したとき：変更があれば、保存するか聞く
+async function outsideJob(){if(!jobChanged()){closeJob();return}const c=await choose("変更を保存しますか？",[["save","💾 保存する"],["undo","↩ 元に戻す"]]);if(c==="save")saveJob();else if(c==="undo")cancelJob()}
+function drawJobModal(){let m=document.querySelector(".modal.jobm");const j=view.mj&&data.jobs.find(x=>x.id===view.mj);
+  if(!j){view.mj=null;if(m)m.remove();return}
+  if(!m){m=h("div",{class:"modal jobm",on:{click:e=>{if(e.target===m)outsideJob()}}},h("div",{class:"card big"}));document.body.append(m)}
+  const c=m.firstChild,y=c.scrollTop;c.replaceChildren(...renderJob(j).flat(9).filter(x=>x!=null&&x!==false&&x!==""));c.scrollTop=y}
+
+let drag={on:false,moved:false};
+/* ==== 予定をつかんで動かす（同じ原稿の同じ工程は、かたまりで動く） ==== */
+let mv={on:false,moved:false};
+function gchip(x,d){const c=chip(x.o,x.u,x.half);if(x.u.done)return c;if(x.u.fixed&&!x.u.moved)c.prepend("📌");c.classList.add("grab");
+  c.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.stopPropagation();e.preventDefault();const u=x.u;
+    const f=slotAt(e.clientX,e.clientY)??d*2;mv={on:true,moved:false,jid:x.o.j.id,k:u.key,from:f,to:f,us:u.s,ue:u.e,x0:e.clientX,y0:e.clientY}});return c}
+function paintMove(){const dl=mv.to-mv.from,a=mv.us+dl,b=mv.ue+dl;document.querySelectorAll(".dc").forEach(c=>{const d=+c.dataset.d;const on=mv.on&&mv.moved&&d*2+1>=a&&d*2<b;c.classList.toggle("tgt",on);
+  c.classList.toggle("tgtam",on&&d*2+1===a);c.classList.toggle("tgtpm",on&&d*2+1===b)})} // 半日だけかかる日は、半分だけ色をつける
+addEventListener("pointermove",e=>{if(!mv.on)return;if(!mv.moved&&Math.hypot(e.clientX-mv.x0,e.clientY-mv.y0)<6)return;mv.moved=true;
+  const d=slotAt(e.clientX,e.clientY);if(d!=null)mv.to=d;paintMove()});
+addEventListener("pointermove",e=>{if(!drag.on)return;const d=dayAt(e.clientX,e.clientY);if(d!=null&&d!==drag.b){drag.b=d;drag.moved=true;paintSel()}});
+addEventListener("pointerup",()=>{if(!mv.on)return;mv.on=false;paintMove();
+  if(mv.moved&&mv.to!==mv.from)moveUnit(mv.jid,mv.k,mv.to-mv.from);else if(!mv.moved)openJob(mv.jid);setTimeout(()=>{mv.moved=false},0)});
+// 手で動かす・日付を決めるとき：ほかの付箋に重なってよいのは、その付箋の「うしろの予備日」の日数ぶんまで
+// （予備日なしの付箋には重ねられない。軽い作業どうしは、ふだんどおり重ねてよい）
+function overlapErr(u,sS,eS,delta){ // 半日単位（sS〜eS-1）。delta（半日）があるときは、今の作業の半日をそのままずらして調べる
+  const mine=delta!=null&&u.slots&&u.slots.length?u.slots.map(x=>x+delta):Array.from({length:Math.max(0,eS-sS)},(_,i)=>sS+i);const set=new Set(mine);
+  const dd=n=>(n/2)+"日";
+  for(const [,o] of PLAN.jobs)for(const b of o.units){if(b===u||b.j===u.j||b.done||b.side||u.side||(b.light&&u.light)||!b.slots)continue;const n=b.slots.filter(x=>set.has(x)).length;if(!n)continue;
+    const g=b.gap/2;const nm="「"+jobName(b.j)+" "+b.name+"」";
+    if(!g)return nm+"には予備日がないので重ねられません。";
+    if(n>g*2)return nm+"の予備日は"+dd(g*2)+"なので、"+dd(n)+"ぶんは重ねられません。"}
+  return null}
+// 固定の日にち（半日単位）。pinH：p＝午後から始める、a＝午前で終わる
+function setPin(st,sS,eS){st.pinS=ds(sS>>1);st.pinE=ds((eS-1)>>1);st.pinH=(sS&1?"p":"")+((eS-1)&1?"":"a")}
+function unitOf(jid,key){const o=PLAN.jobs.get(jid);return o&&o.units.find(u=>u.key===key)}
+// 同じ原稿の順番を守る：前の工程より前には置けない（null 以外はエラー文）。後ろの工程にかぶるときは、後ろの工程ごと繰り下げる（〆切・配信日は動かさない。予備日はまたいでよい）
+function orderMove(u,sS,eS){const o=PLAN.jobs.get(u.j.id);if(!o)return {err:null,push:[]};const us=o.units;
+  const prev=[...ancestors(u,us)].filter(v=>v.e!=null);const lim=v=>v.e-(v.done?0:v.gap); // 前の工程には、その予備日のぶん（半日単位）だけ食い込んでよい
+  const pe=prev.length?Math.max(...prev.map(lim)):-Infinity;
+  if(sS<pe){const p=prev.reduce((a,v)=>lim(v)>lim(a)?v:a);return {err:"同じ原稿の前の工程（"+p.name+"）より前には動かせません"+(p.gap?"（食い込めるのは、予備日"+(p.gap/2)+"日のぶんまでです）":"")+"。\n先に「"+p.name+"」を動かしてください。"}}
+  // 予備日のぶん食い込んだ前の工程は、いまの場所にとめる（自動で組み直すときに、うしろへ追い出されないように）
+  const hold=prev.filter(v=>!v.done&&v.e>sS&&!(v.fixed));
+  // うしろの工程（同じ番号の流れ）にかぶったら、必要なぶんだけ繰り下げる
+  const pos=new Map(us.map(v=>[v,[v.s,v.e]]));pos.set(u,[sS,eS]);const push=[];
+  for(const v of us){if(v===u||v.done||v.s==null||!descendants(u,us).has(v))continue;
+    let need=-Infinity;for(const q of us)if(before1(q,v)&&pos.get(q)[1]!=null)need=Math.max(need,pos.get(q)[1]-(q.done?0:q.gap));
+    const [a,b]=pos.get(v);if(a<need){const d=need-a;push.push([v,d]);pos.set(v,[a+d,b+d])}}
+  return {err:null,push,hold}}
+function applyPush(j,push,hold){for(const v of hold||[]){setPin(v.st,v.s,v.e);v.st.mv=true}
+for(const [v,d] of push){setPin(v.st,v.s+d,v.e+d);v.st.mv=!(v.fixed&&!v.moved);audit("繰り下げ："+jobName(j)+" "+v.name+" → "+md((v.s+d)>>1))}
+  if(push.length)toast("うしろの工程も繰り下げました："+push.map(([v])=>v.name).join("・"))}
+function moveUnit(jid,k,delta){const j=data.jobs.find(x=>x.id===jid),u=unitOf(jid,k);if(!j||!u||u.s==null)return; // delta：半日単位
+  const oS=u.s>>1,oE=(u.e-1)>>1,sS=u.s+delta,eS=u.e+delta,nS=sS>>1,nE=(eS-1)>>1;const om=orderMove(u,sS,eS);if(om.err){notice(om.err);render();return}
+  const err=overlapErr(u,sS,eS,delta);if(err){notice(err);render();return}setPin(u.st,sS,eS);if(!u.fixed||u.moved)u.st.mv=true;applyPush(j,om.push,om.hold);audit("移動："+jobName(j)+" "+u.name+" → "+md(nS));touch(j);render();
+  // 動かしたあとの空き日のお知らせは出さない（空いた日を押すと、前倒しできる作業が出る）
+}
+function fitEnd(u,a,b){let c=0;for(let d=a;d<=b;d++){for(const m of PLAN.mode(d))if(u.light?m!=="off":m==="full")c++;if(c>=u.n)return d}return null}
+function gapCands(a,b){const cand=[];
+  for(const o of PLAN.jobs.values())for(const u of o.units){if(u.done||(u.fixed&&!u.moved)||u.s==null||u.s<=b*2+1)continue;
+    {const an=ancestors(u,o.units);if(o.units.some(p=>an.has(p)&&!p.done&&p.e!=null&&p.e>a*2))continue} // 前の工程が終わっていないものは入れない
+    const end=fitEnd(u,a,b);if(end!=null)cand.push([o,u,end])}
+  return cand.sort((x,y)=>x[1].s-y[1].s)}
+function gapList(a,b,m){const cand=gapCands(a,b);
+  return cand.length?[h("p",{class:"note"},"前倒しで入れられる作業です。選ぶと、その作業をこの日から入れます。"),
+      h("div",{class:"rows"},cand.map(([o,u,end])=>h("button",{class:"btn",style:"justify-content:flex-start;white-space:normal",on:{click:()=>{u.st.pinS=ds(a);u.st.pinE=ds(end);u.st.pinH="";u.st.mv=true;audit("隙間に入れる："+jobName(o.j)+" "+u.name);touch(o.j);m.remove();render();askCompact(o.j,u.st,a)}}},
+        h("span",{class:"ch"+(u.light?" lt":""),style:"--c:"+COLORS[o.j.color]+";display:inline-block;margin-right:6px"},SHORT[u.k]),jobName(o.j)+"："+u.name+"（"+(u.n/2)+"日・いまは "+mdw(u.s>>1)+"〜）"+(end>a?"→ "+md(a)+"〜"+md(end):""))))]
+    :h("p",{class:"note"},"この空きに入れられる作業はありません。")}
+// 前倒しのあと：あとの予定を、いちばん早い空きに詰めなおす
+// 対象の原稿は「あいてるときに詰め込む（今日から）」に切りかえ、a日より後の ✋（動かした日にち）を自動に戻す。📌固定はそのまま。
+function compact(jobs,keep,a){const n=[];for(const j of jobs){let ch=false;
+    for(const st of j.steps.flatMap(x=>[x,...arr(x.sub)]))if(st!==keep&&!st.done&&st.mv&&st.pinS&&dn(st.pinS)>=a){st.pinS=st.pinE=st.pinH="";st.mv=false;ch=true}
+    if(j.mode!=="early"||j.from){j.mode="early";j.from="";ch=true}
+    if(ch){touch(j);n.push(jobName(j))}}
+  if(n.length){audit("あとの予定を詰める："+n.join("、"));render();toast("詰めなおしました："+n.join("、"))}else toast("詰めなおす予定はありませんでした")}
+function askCompact(j,keep,a){const after=data.jobs.filter(x=>!x.archived&&!needDays(x)&&(()=>{const o=PLAN.jobs.get(x.id);return o&&o.units.some(u=>!u.done&&u.st!==keep&&u.s!=null&&u.s>=a*2)})());
+  if(!after.length)return;const m=modal(h("h2",{},"⏩ 前倒ししました"),h("p",{class:"note"},"あとの予定も、いちばん早い空きに合わせて詰めなおしますか？\n（選んだ原稿は「あいてるときに詰め込む」に切りかわります。📌固定した工程は動きません。〆切・配信日も動きません）"),
+    h("div",{class:"rows"},
+      h("button",{class:"btn pri",on:{click:()=>{m.remove();compact([j],keep,a)}}},"この作品のあとの工程だけ詰める"),
+      after.length>1||after[0]!==j?h("button",{class:"btn",on:{click:()=>{m.remove();compact(after,keep,a)}}},"あとの全原稿を詰める（"+after.length+"作品）"):null,
+      h("button",{class:"btn",on:{click:()=>{m.remove();render()}}},"このままにする")))}
+// 重い作業の途中の日（休み・軽い日をはさんでいる日）は、空きとして扱わない（重い作業は途中に他の作業を入れないため）
+function inHeavy(d){for(const o of PLAN.jobs.values())for(const u of o.units)if(!u.done&&!u.light&&u.s!=null&&u.s<d*2&&u.e>d*2+2)return true;return false}
+function freeRun(d){const busy=x=>(PLAN.days.get(x)||[]).length>0||inHeavy(x);if(busy(d))return null;let b=d;while(b<d+60&&!busy(b+1))b++;return [d,b]}
+function offerGap(a,b){const m=modal(h("h2",{},"空いた日："+mdw(a)+(b!==a?" 〜 "+mdw(b):"")));const c=m.querySelector(".card");
+  c.insertBefore(h("div",{},gapList(a,b,m),h("button",{class:"btn",style:"margin-top:10px",on:{click:()=>{m.remove();render()}}},"入れない（休みにする）")),c.lastChild)}
+function paintSel(){const a=Math.min(drag.a,drag.b),b=Math.max(drag.a,drag.b);document.querySelectorAll(".dc").forEach(c=>{const d=+c.dataset.d;c.classList.toggle("sel",drag.on&&drag.moved&&d>=a&&d<=b)})}
+addEventListener("pointerup",()=>{if(!drag.on)return;drag.on=false;paintSel();if(drag.moved){const a=Math.min(drag.a,drag.b),b=Math.max(drag.a,drag.b);openDay(a,b);setTimeout(()=>{drag.moved=false},0)}});
+function dayAt(x,y){const el=document.elementFromPoint(x,y);const w=el&&el.closest(".week");if(!w)return null;const r=w.getBoundingClientRect();
+  return +w.dataset.s+Math.max(0,Math.min(6,Math.floor((x-r.left)/r.width*7)))}
+// 指の下の半日（マスの左半分＝午前、右半分＝午後）
+function slotAt(x,y){const el=document.elementFromPoint(x,y);const w=el&&el.closest(".week");if(!w)return null;const r=w.getBoundingClientRect();const f=Math.max(0,Math.min(13.999,(x-r.left)/r.width*14));
+  return (+w.dataset.s)*2+Math.floor(f)}
+function noteEl(it){const tl=s=>(s||"無題").slice(0,10);
+  if(it.t==="due")return h("span",{class:"nt due"},"〆！ "+tl(it.j.title)+(it.j.ep?" "+it.j.ep:""));
+  if(it.t==="rel")return h("span",{class:"nt rel"},"🚀 "+tl(it.j.title)+(it.j.ep?" "+it.j.ep:""));
+  if(it.t==="ev")return h("span",{class:"nt ev",title:it.e.title},(it.e.kind==="off"?"🏖 ":it.e.kind==="light"?"☕ ":"📌 ")+it.e.title);
+  const {o,u}=it;const c=h("span",{class:"nt"+(u.side?" lt sd":u.light?" lt":" hv")+(u.late?" late":"")+(u.done?" done":""),style:"--c:"+COLORS[o.j.color],title:jobName(o.j)+"："+u.name},
+    (u.late?"！":"")+(u.fixed&&!u.moved?"📌":""),h("b",{class:"jt"},tl(o.j.title)),o.j.ep?h("span",{class:"ep"},o.j.ep):null,h("span",{},SHORT[u.k]+CIRC[u.p||0]));
+  if(!u.done){c.classList.add("grab");c.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.stopPropagation();e.preventDefault();const f=slotAt(e.clientX,e.clientY);
+    mv={on:true,moved:false,jid:o.j.id,k:u.key,from:f,to:f,us:u.s,ue:u.e,x0:e.clientX,y0:e.clientY}});
+    c.addEventListener("contextmenu",e=>{e.preventDefault();e.stopPropagation();togglePin(o.j,u)})}
+  return c}
+function toast(t){const x=h("div",{class:"toast",role:"status"},t);document.body.append(x);setTimeout(()=>x.remove(),2200)}
+// 右クリック：今の日にちで📌固定／固定をはずす（場所はそのまま。自動に戻すのは原稿のポップアップから）
+function togglePin(j,u){const st=u.st;if(u.s==null)return;
+  if(u.fixed&&!u.moved){st.mv=true;audit("固定をはずす："+jobName(j)+" "+u.name);toast("固定をはずしました（場所はそのまま）："+jobName(j)+" "+u.name)}
+  else{setPin(st,u.s,u.e);st.mv=false;audit("固定："+jobName(j)+" "+u.name);toast("📌 固定しました："+jobName(j)+" "+u.name)}
+  touch(j);render()}
+function renderMonth(){const y=view.y,m=view.m;const first=dn(y+"-"+pad(m+1)+"-01");const start=first-wdOf(first);const last=dn(ds(first+40).slice(0,8)+"01")-1;
+  const end=last+(6-wdOf(last));const td=dn(today());const weeks=[];
+  // 原稿の工程ごとに、作業する日のまとまり（連日は1枚の横長の付箋）
+  const uDays=new Map();for(const [d,xs] of PLAN.days)for(const x of xs){let a=uDays.get(x.u);if(!a)uDays.set(x.u,a={x,days:[]});a.days.push(d)}
+  for(let w=start;w<=end;w+=7){const items=[];
+    const seg=(t,c0,c1,extra)=>items.push({t,c0,c1,...extra});
+    for(const j of data.jobs)if(!j.archived){const a=dn(j.due),r=dn(j.release);if(a>=w&&a<w+7)seg("due",a-w,a-w,{j});if(r>=w&&r<w+7)seg("rel",r-w,r-w,{j})}
+    for(const e of data.events){const a=Math.max(dn(e.start),w),b=Math.min(dn(e.end),w+6);if(a<=b)seg("ev",a-w,b-w,{e})}
+    for(const [u,{x,days}] of uDays){const ds2=days.filter(d=>d>=w&&d<w+7).sort((p,q)=>p-q);let k=0;
+      while(k<ds2.length){let l=k;while(l+1<ds2.length&&ds2[l+1]<=ds2[l]+1+((()=>{let g=0;for(let d=ds2[l]+1;d<ds2[l+1];d++)if(PLAN.mode(d).every(m=>m==="off"))g++;else return 99;return g})()===ds2[l+1]-ds2[l]-1?ds2[l+1]-ds2[l]-1:0))l++;
+        seg(u.light?"lt":"hv",ds2[k]-w,ds2[l]-w,{o:x.o,u});k=l+1}}
+    const pr={due:0,rel:1,ev:2,hv:3,lt:4};items.sort((a,b)=>a.c0-b.c0||pr[a.t]-pr[b.t]||(b.c1-b.c0)-(a.c1-a.c0));
+    const lanes=[];for(const it of items){let L=lanes.findIndex(e=>e<it.c0);if(L<0){L=lanes.length;lanes.push(-1)}lanes[L]=it.c1;it.L=L}
+    const kids=[];for(let c=0;c<7;c++){const d=w+c;const [am,pm]=PLAN.mode(d);const hn=holi(d);const md0=am==="off"&&pm==="off"?"off":(am!=="full"||pm!=="full")?"light":"";
+      kids.push(h("button",{class:"dc "+md0+(d<first||d>last?" out":"")+(d===td?" today":"")+(PLAN.over.has(d)?" ov":""),"data-d":d,style:"grid-column:"+(c+1)+";grid-row:1/-1",
+        on:{click:()=>{if(!drag.moved&&!mv.moved)openDay(d)},pointerdown:e=>{if(e.pointerType==="mouse"&&e.button===0){drag={a:d,b:d,on:true,moved:false};paintSel()}}},"aria-label":mdw(d)},
+        h("span",{class:"dn"+(wdOf(d)===0||hn?" su":wdOf(d)===6?" sa":"")},h("span",{class:"dd"},String(new Date(d*DAY).getUTCDate())),hn?h("span",{class:"hn"},hn):null,md0==="light"?h("span",{class:"lm"},"軽"):md0==="off"?h("span",{class:"lm"},"休"):null)))}
+    for(const it of items){const n=noteEl(it);n.style.gridColumn=(it.c0+1)+"/"+(it.c1+2);n.style.gridRow=String(it.L+2);
+      if(it.o&&it.u.s!=null&&!it.u.done){const sp=it.c1-it.c0+1; // 午後から／午前まで の半日は、付箋を半分ずらす
+        if((it.u.s&1)&&(it.u.s>>1)===w+it.c0)n.style.marginLeft="calc("+(50/sp)+"% + 3px)";if(!((it.u.e-1)&1)&&((it.u.e-1)>>1)===w+it.c1)n.style.marginRight="calc("+(50/sp)+"% + 3px)"}
+      if(it.o&&(it.u.s>>1)<w+it.c0)n.classList.add("cont");
+      // 予備日のぶん（最後の「予備日」日数ぶん）は、だんだん薄くする。ほかの付箋は、この部分までなら重ねられる
+      if(it.o&&!it.u.done&&it.u.gap>0&&it.u.e!=null){const u=it.u,g=u.gap,f0=u.e-g,sS=Math.max(u.s,(w+it.c0)*2),sE=Math.min(u.e,(w+it.c1+1)*2);
+        if(sE>sS&&f0<sE){const fs=Math.max(sS,f0),p=(fs-sS)/(sE-sS)*100,al=x=>(1-.75*(x-f0)/g).toFixed(2);
+          const mk="linear-gradient(to right,#000 "+p.toFixed(1)+"%,rgba(0,0,0,"+al(fs)+") "+p.toFixed(1)+"%,rgba(0,0,0,"+al(sE)+") 100%)";n.style.maskImage=n.style.webkitMaskImage=mk;n.classList.add("gapf")}}
+      kids.push(n)}
+    weeks.push(h("div",{class:"week","data-s":w,style:"grid-template-rows:24px repeat("+lanes.length+",auto) 1fr"},kids))}
+  return [h("div",{class:"mhead"},h("button",{class:"mnav","aria-label":"前の月",on:{click:()=>{view.m--;if(view.m<0){view.m=11;view.y--}render()}}},"◀"),h("h2",{},y+"年"+(m+1)+"月"),
+      h("button",{class:"mnav","aria-label":"次の月",on:{click:()=>{view.m++;if(view.m>11){view.m=0;view.y++}render()}}},"▶"),h("span",{style:"flex:1"}),
+      h("button",{class:"btn sm",on:{click:()=>{view.y=tnow.getFullYear();view.m=tnow.getMonth();render()}}},"今月"),
+      h("button",{class:"btn sm pri",on:{click:()=>newJob()}},"＋ 原稿")),
+    h("div",{class:"calw"},h("div",{class:"wk7"},[...WD].map((w,i)=>h("div",{class:"wh"+(i===0?" su":i===6?" sa":"")},w))),weeks),
+    h("div",{class:"legend"},h("span",{},h("span",{class:"nt hv",style:"--c:#2563eb"},h("span",{},"作画")),"重い作業"),h("span",{},h("span",{class:"nt lt",style:"--c:#2563eb"},h("span",{},"企画")),"軽い作業（軽い作業同士なら重ねられる／上限"+data.settings.lightMax+"件）"),h("span",{},h("span",{class:"nt lt sd",style:"--c:#2563eb"},h("span",{},"企画")),"ついでOK（なんでも重ねられる）"),
+      h("span",{},h("span",{class:"nt due"},"〆"),"〆切"),h("span",{},h("span",{class:"nt rel"},"🚀"),"配信日"),h("span",{},h("span",{class:"nt ev"},"🏖"),"休み・予定"),h("span",{},h("span",{class:"nt late",style:"--c:#2563eb"},"！"),"〆切に間に合わない"),
+      h("span",{},h("span",{class:"nt hv",style:"--c:#2563eb;width:46px;-webkit-mask-image:linear-gradient(to right,#000 45%,rgba(0,0,0,.25));mask-image:linear-gradient(to right,#000 45%,rgba(0,0,0,.25))"},h("span",{},"予備")),"うすい所＝予備日（ほかの付箋を重ねられる）")),
+    h("div",{class:"howbox"},h("b",{},"💡 カレンダーの使い方"),h("ul",{},
+      h("li",{},"日付を押す → 休み・予定を登録（パソコンはドラッグで何日分もまとめて）"),
+      h("li",{},"付箋を押す → その原稿を開く"),
+      h("li",{},"付箋をつかんで動かす → 別の日に移動。半日ずつ動かせます（マスの左半分＝午前、右半分＝午後）。✋ 動かした日にちは、原稿の画面で自動に戻せます"),
+      h("li",{},"📌 固定 → パソコンは付箋を右クリック（もう一度で解除）、スマホは原稿を開いて「📌 固定」")))]}
+
+function jobRange(o){const xs=o.units.filter(u=>u.s!=null);if(!xs.length)return null;return [Math.min(...xs.map(u=>u.s)),Math.max(...xs.map(u=>u.e))]}
+function renderJobs(){const list=[...PLAN.jobs.values()].sort((a,b)=>(dn(a.j.due)??1e9)-(dn(b.j.due)??1e9));const arch=data.jobs.filter(j=>j.archived);
+  const nl=data.jobs.filter(j=>j.fid&&!j.archived).length;
+  const pend=data.jobs.filter(j=>!j.archived&&needDays(j));
+  return [h("div",{class:"bar",style:"margin-bottom:10px"},h("button",{class:"btn pri",on:{click:()=>newJob()}},"＋ 原稿を追加"),h("button",{class:"btn",on:{click:importFighter}},"📥 進捗アプリから読み込む"),
+      h("span",{class:"note"},"🔗 進捗アプリに連携中："+nl+"作品（進捗アプリは1人"+FMAX+"作品まで）。連携すると作品名と〆切が進捗アプリに入り、そちらで100%になるとここも完了になります。")),
+    pend.length?h("div",{class:"pend"},h("b",{},"✏ 日数が未記入の原稿（"+pend.length+"）"),h("p",{class:"note"},"日数を入れると、カレンダーに付箋で出ます。押して開き、工程ごとに日数を選んでください。"),
+      pend.map(j=>h("button",{class:"jc",style:"--c:"+COLORS[j.color],on:{click:()=>openJob(j.id)}},h("div",{class:"nm"},jobName(j)),
+        h("div",{class:"meta"},j.due?h("span",{},"〆切 ",h("b",{},mdw(dn(j.due)))):h("span",{},"〆切なし"),h("span",{},"未記入："+j.steps.filter(st=>st.unset&&!st.done&&!st.skip&&(!OPT.has(st.k)||st.on)).map(st=>SNAME[st.k]).join("・")),j.fid?h("span",{},"🔗 連携中"):null)))):null,
+    h("div",{class:"list",style:"display:grid;gap:10px"},list.length?list.map(o=>{const j=o.j,r=jobRange(o),next=o.units.find(u=>!u.done);const tot=o.units.reduce((a,u)=>a+u.n,0)||1;
+      return h("div",{class:"jc",style:"--c:"+COLORS[j.color]},h("button",{class:"jopen",on:{click:()=>openJob(j.id)}},h("div",{class:"nm"},(o.late?"！ ":"")+jobName(j)),
+        h("div",{class:"meta"},j.due?h("span",{},"〆切 ",h("b",{},mdw(dn(j.due)))):h("span",{},"〆切なし"),j.release?h("span",{},"配信 ",h("b",{},mdw(dn(j.release)))):null,
+          r?h("span",{},"開始 ",h("b",{},mdw(r[0]>>1))):null,h("span",{class:o.late?"bad":""},dueLeft(j)),next?h("span",{},"次："+next.name):h("span",{},"全工程 完了")),
+        h("div",{class:"gantt"},o.units.map(u=>h("i",{class:(u.light?"lt":"")+(u.done?" dn":""),style:"flex:"+u.n,title:u.name})))),
+        h("div",{class:"flink"},h("span",{class:"note"},"進捗アプリ："),h("div",{class:"seg"},h("button",{type:"button",class:j.fid?"on":"",on:{click:()=>{if(!j.fid)linkJob(j)}}},"🔗 連携する"),h("button",{type:"button",class:j.fid?"":"on",on:{click:()=>{if(j.fid)unlinkJob(j)}}},"連携しない")),
+          j.fid&&window.CAL_FAKE_FS?h("button",{class:"btn sm",on:{click:async()=>{await window.CAL_FAKE_FS.finish(j.fid);syncFighter(true)}}},"（プレビュー用）進捗アプリで100%にする"):null,j.fid&&window.CAL_FAKE_FS?h("button",{class:"btn sm",on:{click:async()=>{await window.CAL_FAKE_FS.stageDone(j.fid);syncFighter(true)}}},"（プレビュー用）進捗アプリで次の工程を100%にする"):null))}):pend.length?null:h("p",{class:"note"},"まだ原稿がありません。")),
+    arch.length?h("details",{style:"margin-top:14px"},h("summary",{class:"note"},"終わった原稿（"+arch.length+"）"),arch.map(j=>h("div",{class:"wrow"},h("span",{style:"flex:1"},jobName(j)+(j.fdone?"（👑 進捗アプリで完成 "+mdw(dn(j.fdone))+"）":"")),
+      h("button",{class:"btn sm",on:{click:()=>{j.archived=false;touch(j);render()}}},"戻す")))):null]}
+
+function eventForm(e,start,end,done){const isNew=!e;const d=e?JSON.parse(JSON.stringify(e)):normEv({start,end,kind:"off"});const T=()=>{};
+  return [field("名前",h("input",{class:"w",value:d.title,placeholder:"例：旅行、通院、友人の結婚式",on:{input:x=>{d.title=x.target.value}}})),
+    h("label",{class:"f"},"日にち"),(()=>{let multi=d.end!==d.start;const endBox=h("span",{class:"bar"});
+      const draw=()=>endBox.replaceChildren(...(multi?[h("b",{},"〜"),dateSel(()=>d.end,v=>{d.end=v}),h("button",{type:"button",class:"btn sm",title:"1日だけにする",on:{click:()=>{multi=false;d.end=d.start;draw()}}},"×")]
+        :[h("button",{type:"button",class:"btn sm",title:"おわりの日を入れる",on:{click:()=>{multi=true;if(dn(d.end)<=dn(d.start))d.end=ds(dn(d.start)+1);draw()}}},"〜 おわりの日")]));draw();
+      return h("div",{class:"bar"},dateSel(()=>d.start,v=>{d.start=v;if(!multi)d.end=v}),endBox)})(),
+    field("時間",seg(d,"half",EHALF,T)),field("作業できる？",seg(d,"kind",EKIND,T)),
+    h("div",{class:"bar gobar"},h("button",{class:"btn go",on:{click:()=>{if(dn(d.end)<dn(d.start)){notice("おわりは、はじまりより後にしてください。");return}const n=normEv(d);if(!n.title)n.title=n.kind==="off"?"休み":n.kind==="light"?"軽い作業の日":"予定";
+        if(isNew){data.events.push(n);audit("予定を追加："+n.title)}else Object.assign(e,n);touch();done()}}},isNew?"✓ この予定を登録する":"✓ 保存する"),
+      isNew?null:h("button",{class:"btn dang",on:{click:async()=>{if(!await ask("「"+(e.title||"予定")+"」を削除しますか？","削除する"))return;data.events=data.events.filter(x=>x!==e);audit("予定を削除："+e.title);touch();done()}}},"削除"))]}
+function editEvent(e){const m=modal(h("h2",{},"休み・予定を編集"),eventForm(e,null,null,()=>{m.remove();render()}))}
+function openDay(d,d2){d2=d2==null?d:d2;let m;const close=()=>{m.remove();render()};
+  if(d2!==d){m=modal(h("h2",{},mdw(d)+" 〜 "+mdw(d2)),h("p",{class:"note"},(d2-d+1)+"日間を、休み・予定として登録します。"),eventForm(null,ds(d),ds(d2),close));return}
+  const items=PLAN.days.get(d)||[];const [am,pm]=PLAN.mode(d);const evs=data.events.filter(e=>d>=dn(e.start)&&d<=dn(e.end));const MT={full:"作業",light:"軽い作業",off:"休み"};
+  const EIC={off:"🏖",light:"🪶",none:"📌"};const dues=data.jobs.filter(j=>!j.archived&&(dn(j.due)===d||dn(j.release)===d));
+  // 上：日付と、午前・午後の作業モード
+  const head=h("div",{class:"dhead"},h("div",{},h("h2",{},mdw(d)+(holi(d)?"　"+holi(d):"")),
+      dues.length?h("div",{class:"dsub"},dues.map(j=>(dn(j.due)===d?"〆切：":"🚀 配信：")+jobName(j)).join("　")):null),
+    h("div",{class:"dmode"},h("span",{class:"hp "+am},"午前 "+MT[am]),h("span",{class:"hp "+pm},"午後 "+MT[pm])));
+  // タブ：この日／＋ 登録／⏩ 前倒し
+  const r=freeRun(d),canGap=!!r&&!PLAN.mode(d).every(x=>x==="off");const n=evs.length+items.length+dues.length;
+  const panes={day:()=>[
+      evs.map(e=>h("button",{type:"button",class:"evcard k-"+e.kind,on:{click:()=>{m.remove();editEvent(e)}}},
+        h("span",{class:"eic"},EIC[e.kind]||"📌"),h("span",{class:"etx"},h("b",{},e.title||"予定"),
+          h("small",{},(e.end!==e.start?mdw(dn(e.start))+" 〜 "+mdw(dn(e.end))+"・":"")+EHALF.find(x=>x[0]===e.half)[1]+"・"+EKIND.find(x=>x[0]===e.kind)[1])),
+        h("span",{class:"eed"},"✏ 編集"))),
+      dues.map(j=>h("div",{class:"dline "+(dn(j.due)===d?"due":"rel")},dn(j.due)===d?"〆 〆切":"🚀 配信日",h("b",{},jobName(j)))),
+      items.map(x=>{const u=x.u,sl=u.slots||[],am1=u.done||sl.includes(d*2),pm1=u.done||sl.includes(d*2+1);
+        const when=u.done?"完了":am1&&pm1?"1日":am1?"午前だけ（半日）":"午後だけ（半日）";const left=u.e!=null&&!u.done?Math.max(0,((u.e-1)>>1)-d):null;
+        return h("div",{class:"wkc"+(u.done?" dn":""),style:"--c:"+COLORS[x.o.j.color]},h("span",{class:"wt"},h("b",{},jobName(x.o.j)),h("span",{class:"wtag"},u.name),
+            h("small",{},when+(left?"・この工程はあと"+left+"日":"")+(u.late?"・！〆切をこえます":""))),
+          h("button",{class:"btn sm",on:{click:()=>{m.remove();openJob(x.o.j.id)}}},"開く"),
+          u.done?null:h("button",{class:"btn sm pri",on:{click:()=>{m.remove();markDone(x.o.j,u)}}},"✓ 完了"))}),
+      n?null:h("p",{class:"note",style:"margin:10px 0"},"この日は、予定も作業も入っていません。"+(canGap?"「⏩ 前倒し」で、ここに作業を入れられます。":""))],
+    add:()=>[h("p",{class:"note",style:"margin:0 0 6px"},"何日も続くときは「〜 おわりの日」を押します（パソコンはカレンダーをドラッグしても選べます）。"),eventForm(null,ds(d),ds(d),close)],
+    gap:()=>{const box=h("div",{},h("div",{class:"dline",style:"color:#167a4c"},"⏩ 空き",h("b",{},mdw(r[0])+(r[1]!==r[0]?" 〜 "+mdw(r[1]):""))));
+      setTimeout(()=>box.append(...[gapList(r[0],r[1],m)].flat(9).filter(Boolean)));return box}};
+  const body=h("div",{class:"dbody"}),tabs=h("div",{class:"dtabs",role:"tablist"});let cur=n?"day":canGap?"gap":"add";
+  const T=[["day","この日（"+n+"）"],["add","＋ 登録"],canGap?["gap","⏩ 前倒し"]:null].filter(Boolean);
+  const draw=()=>{tabs.replaceChildren(...T.map(([k,t])=>h("button",{type:"button",role:"tab","aria-selected":String(cur===k),class:cur===k?"on":"",on:{click:()=>{cur=k;draw()}}},t)));body.replaceChildren(...[panes[cur]()].flat(9).filter(Boolean))};draw();
+  m=modal(head,tabs,body)}
+
+// 「あいてるときに詰め込む」の開始日：今日から／指定した日以降
+function fromPick(o,T){const x={k:o.from?"date":"today"};const box=h("div",{});const dr=()=>box.replaceChildren(...[seg(x,"k",[["today","今日から"],["date","日付を指定（その日以降）"]],()=>{if(x.k==="today")o.from="";else if(!o.from)o.from=today();dr();T()}),
+  x.k==="date"?h("div",{style:"margin-top:6px"},dateSel(()=>o.from,v=>{o.from=v;T()}),h("span",{class:"note"}," 以降のあいている日に入れます")):null].filter(Boolean));dr();return field("詰め込みはじめる日",box)}
+function newJob(){const d={title:"",ep:"",due:"",release:"",from:"",preset:data.presets[0].id,mode:"late",color:data.jobs.length%COLORS.length};const T=()=>{};
+  const mg={open:false};const cur=()=>data.presets.find(x=>x.id===d.preset)||data.presets[0];let dp;const load=()=>{dp=normPreset(JSON.parse(JSON.stringify(data.presets.find(x=>x.id===d.preset)||data.presets[0])));dp.changed=false};load();
+  const pb=h("div",{style:"background:var(--soft);border-radius:16px;padding:10px 14px;margin:4px 0 0"});
+  const drawP=()=>{const P=()=>{if(!dp.changed){dp.changed=true;drawP()}};const nm={v:""};
+    pb.replaceChildren(...[seg(d,"preset",data.presets.map(p=>[p.id,p.name]),()=>{load();drawP()}),
+      h("label",{class:"chk",style:"margin:8px 0"},h("input",{type:"checkbox",checked:dp.merge,on:{change:e=>{dp.merge=e.target.checked;dp.changed=true;drawP()}}}),"下書き・作画・トーンを1つにまとめる"),
+      optBar(k=>dp.steps[k],()=>{dp.changed=true;drawP()}),kindsOf(dp.merge).filter(k=>!OPT.has(k)||dp.steps[k].on).map(k=>h("div",{class:"srow"},h("div",{class:"sn"},h("span",{class:"snt"},SNAME[k])),stepEditor(dp.steps[k],P))),
+      dp.changed?h("div",{class:"bar",style:"margin-top:8px"},h("span",{class:"note",style:"width:100%"},"変更した内容は、この原稿に使われます。プリセットにも残すときは："),
+        h("button",{class:"btn sm pri",on:{click:()=>{const real=cur();const keep=real.name;Object.assign(real,normPreset(JSON.parse(JSON.stringify(dp))),{id:real.id,name:keep});delete real.changed;audit("プリセットを上書き："+keep);touch();dp.changed=false;drawP()}}},"「"+cur().name+"」に上書き保存")):null,
+      h("details",{style:"margin-top:10px",open:mg.open,on:{toggle:e=>{mg.open=e.target.open}}},h("summary",{class:"note",style:"cursor:pointer;font-weight:800"},"📦 プリセットの登録・名前変更・削除"),
+        h("div",{class:"bar",style:"margin-top:8px"},h("input",{placeholder:"新しいプリセット名",style:"flex:1 1 160px",on:{input:e=>{nm.v=e.target.value}}}),
+          h("button",{class:"btn sm",on:{click:()=>{const c=normPreset(JSON.parse(JSON.stringify(dp)));delete c.changed;c.id=uid();c.name=nm.v.trim()||"新しいプリセット";data.presets.push(c);audit("プリセットを追加："+c.name);touch();d.preset=c.id;load();drawP()}}},"今の内容で新しく登録")),
+        h("div",{class:"bar",style:"margin-top:8px"},h("input",{value:cur().name,style:"flex:1 1 160px","aria-label":"プリセットの名前",on:{change:e=>{const v=e.target.value.trim();if(!v)return;cur().name=v;audit("プリセットの名前を変更："+v);touch();drawP()}}}),h("span",{class:"note"},"← 選んでいるプリセットの名前"),
+          data.presets.length>1?h("button",{class:"btn sm dang",on:{click:async()=>{const p=cur();if(!await ask("プリセット「"+p.name+"」を削除しますか？\n（すでに入れた原稿の予定は変わりません）","削除する"))return;data.presets=data.presets.filter(x=>x!==p);audit("プリセットを削除："+p.name);touch();d.preset=data.presets[0].id;load();drawP()}}},"削除"):null))].flat(9).filter(Boolean))};
+  drawP();
+  const mbox=h("div",{});const drawM=()=>mbox.replaceChildren(...[field("組み方",d.tbd?h("div",{class:"note",style:"font-weight:800"},"〆切が未定なので「あいてるときに詰め込む」で組みます"):seg(d,"mode",JMODE,()=>drawM())),(d.tbd||d.mode==="early")?fromPick(d,()=>{}):null].flat(9).filter(Boolean));drawM();
+  const m=modal(h("h2",{},"＋ 原稿を追加"),field("作品名",h("input",{class:"w",placeholder:"例：星屑ランナー",on:{input:x=>{d.title=x.target.value}}})),
+    field("話数・サブタイトル（なくてもOK）",h("input",{class:"w",placeholder:"例：第12話",on:{input:x=>{d.ep=x.target.value}}})),
+    field("〆切日",(()=>{const box=h("div",{});const dr=()=>{box.replaceChildren(d.tbd?h("span",{class:"note",style:"font-weight:800"},"未定（あとで原稿の画面から入れられます）"):dateSel(()=>d.due,v=>{d.due=v}),h("label",{class:"chk",style:"margin-top:6px"},h("input",{type:"checkbox",checked:!!d.tbd,on:{change:e=>{d.tbd=e.target.checked;if(d.tbd){d.due="";d.mode="early"}dr();drawM()}}}),"〆切は未定（あとから変更）"))};dr();return box})()),field("配信日・発売日（なくてもOK）",dateSel(()=>d.release,v=>{d.release=v})),
+    h("label",{class:"f"},"工程のプリセット（ここで日数などを変えてから追加できます）"),pb,mbox,
+    h("div",{class:"bar",style:"margin-top:14px"},h("button",{class:"btn pri",on:{click:()=>{if(!d.title.trim()){notice("作品名を入れてください。");return}
+      const p=dp;const j=normJob({title:d.title.trim(),ep:d.ep.trim(),due:d.tbd?"":d.due,release:d.release,from:((d.tbd||!d.due)?"early":d.mode)==="early"?d.from:"",mode:(d.tbd||!d.due)?"early":d.mode,color:d.color,merge:p.merge,steps:stepsFromPreset(p,p.merge)});
+      data.jobs.push(j);audit("原稿を追加："+jobName(j));touch(j);m.remove();openJob(j.id)}}},"追加して予定を組む")))}
+
+async function markDone(j,u){const st=u.st,td=today();let dd=td;
+  const m=await new Promise(res=>{const x={d:td};const mm=modal(h("h2",{},"✓ "+u.name+" を完了"),field("終わった日",dateSel(()=>x.d,v=>{x.d=v})),
+    h("div",{class:"bar",style:"margin-top:12px"},h("button",{class:"btn pri",on:{click:()=>{mm.remove();res(x.d)}}},"完了にする")));mm.querySelector(".card>div:last-child .btn").onclick=()=>{mm.remove();res(null);render()}});
+  if(!m)return;dd=m;
+  const o=PLAN.jobs.get(j.id);const prev=o?[...ancestors(u,o.units)].filter(v=>!v.done):[];
+  if(prev.length&&!await ask("前の工程（"+prev.map(v=>v.name).join("・")+"）がまだ完了になっていません。\nいっしょに完了にしますか？","いっしょに完了にする"))return;
+  for(const v of prev){const s=v.st;s.done=dd;s.aS=s.aS||dd;s.left="";s.pinS=s.pinE=s.pinH="";s.mv=false}
+  const plannedEnd=u.e!=null?(u.e-1)>>1:null;st.aS=u.s!=null?ds(Math.min(u.s>>1,dn(dd))):dd;st.done=dd;st.left="";st.pinS=st.pinE=st.pinH="";st.mv=false;
+  syncParts(j);
+  if(plannedEnd!=null&&dn(dd)<plannedEnd&&j.steps.some(s=>!s.skip&&(!OPT.has(s.k)||s.on)&&!s.done)){
+    const c=await choose("予定より早く終わりました！\nあいた日をどうしますか？",[["late","休みにする","うしろの工程は今の予定のまま"],["early","あいてるときに詰め込む","次の工程から、あいている日に入れていく予定に組み直す"]]);
+    if(c)j.mode=c}
+  audit("完了："+jobName(j)+" "+u.name);touch(j);render()}
+function pinStep(j,u){const st=u.st;const x={s:st.pinS||(u.s!=null?ds(u.s>>1):today()),e:st.pinE||(u.e!=null?ds((u.e-1)>>1):today())};
+  const m=modal(h("h2",{},"📌 "+u.name+" の日にちを固定"),h("p",{class:"note"},"固定すると、ほかの予定が変わってもこの工程は動きません（自動で組み直すのは、ほかの工程だけ）。"),
+    field("はじまり",dateSel(()=>x.s,v=>{x.s=v})),field("おわり",dateSel(()=>x.e,v=>{x.e=v})),
+    h("div",{class:"bar",style:"margin-top:12px"},h("button",{class:"btn pri",on:{click:()=>{if(dn(x.e)<dn(x.s)){notice("おわりは、はじまりより後にしてください。");return}let om={push:[]};{if(u){om=orderMove(u,dn(x.s)*2,dn(x.e)*2+2);if(om.err){notice(om.err);return}}const err=u&&overlapErr(u,dn(x.s)*2,dn(x.e)*2+2);if(err){notice(err);return}}applyPush(j,om.push,om.hold);st.pinS=x.s;st.pinE=x.e;st.pinH="";st.mv=false;audit("固定："+jobName(j)+" "+u.name);touch(j);m.remove();render()}}},"固定する"),
+      st.pinS?h("button",{class:"btn",on:{click:()=>{st.pinS=st.pinE=st.pinH="";st.mv=false;touch(j);m.remove();render()}}},"固定をやめる（自動に戻す）"):null))}
+function leftStep(j,u){const st=u.st;const x={v:st.left===""?st.days:st.left};
+  const m=modal(h("h2",{},"⏳ "+u.name+" の残り日数"),h("p",{class:"note"},"作業の途中で「あと何日かかりそうか」を入れると、今日から残りの日数で組み直します。"),
+    selN(x,"v",DAYS.filter(v=>v>0),dtx,()=>{}),h("div",{class:"bar",style:"margin-top:12px"},h("button",{class:"btn pri",on:{click:()=>{st.left=x.v;touch(j);m.remove();render()}}},"これで組み直す"),
+      st.left!==""?h("button",{class:"btn",on:{click:()=>{st.left="";touch(j);m.remove();render()}}},"元の日数に戻す"):null))}
+function toggleMerge(j,on){const by=Object.fromEntries(j.steps.map(s=>[s.k,s]));
+  if(on){const ps=MERGED.map(k=>by[k]);j.split=JSON.parse(JSON.stringify(ps));const sum=ps.reduce((a,s)=>a+(s.done||s.skip?0:s.days),0);
+    j.merge=true;j.steps=normJob({...j,steps:[...j.steps.filter(s=>!MERGED.includes(s.k)),{k:"matome",days:DAYS.reduce((a,v)=>Math.abs(v-sum)<Math.abs(a-sum)?v:a,0),light:false,gap:by.tone.gap,parts:by.sakuga.parts||1}]}).steps}
+  else{const back=arr(j.split);j.merge=false;j.steps=normJob({...j,steps:[...j.steps.filter(s=>s.k!=="matome"),...(back.length?back:MERGED.map(k=>JSON.parse(JSON.stringify(data.presets[0].steps[k]))))]}).steps}
+  touch(j);render()}
+
+function optBar(get,T){return h("div",{class:"bar",style:"margin:6px 0"},h("span",{class:"note"},"必要なときだけ："),[...OPT].map(k=>{const st=get(k);
+  return h("label",{class:"chk"},h("input",{type:"checkbox",checked:!!st.on,on:{change:e=>{st.on=e.target.checked;if(st.on&&!(st.days>0))st.days=DEF_STEP[k][0]||0.5;T()}}}),"＋ "+SNAME[k])}))}
+function unsetSel(st,T){return h("select",{"aria-label":"日数",class:"unset",on:{change:e=>{if(e.target.value==="")return;st.days=+e.target.value;st.unset=false;T()}}},h("option",{value:"",selected:true},"未記入"),DAYS.filter(v=>v>0).map(v=>h("option",{value:String(v)},dtx(v))))}
+// 重さ：軽い（別の原稿と1日3件まで重ねてよい）／重い（重ねない）／ついでOK（ほかの予定と日数を気にせず重ねてよい）
+function weightSeg(st,T){const x={v:st.side?"side":st.light?"light":"heavy"};return seg(x,"v",[["light","軽い"],["heavy","重い"],["side","ついでOK"]],()=>{st.side=x.v==="side";st.light=x.v!=="heavy";T()})}
+function stepEditor(st,T){const box=h("span",{style:"display:contents"});const split=arr(st.sub).length>1;
+  const nashi=()=>OPT.has(st.k)?null:h("button",{type:"button",class:"btn sm"+(st.skip?" pri":""),"aria-pressed":String(!!st.skip),title:"この工程をなしにする",on:{click:()=>{st.skip=!st.skip;draw();T()}}},"なし");
+  const draw=()=>box.replaceChildren(...(st.skip?[h("span",{},h("span",{class:"lab"},"　"),nashi()),h("span",{class:"note",style:"grid-column:span 2"},"この工程はなし")]
+    :[h("span",{},h("span",{class:"lab"},"日数"),h("span",{class:"bar",style:"gap:4px;flex-wrap:nowrap"},nashi(),split?h("b",{},"合計 "+dtx(st.days)):st.unset?unsetSel(st,T):selN(st,"days",DAYS.filter(v=>v>0),dtx,T,"日数"))),
+      h("span",{},h("span",{class:"lab"},"重さ"),weightSeg(st,T)),
+      h("span",{},h("span",{class:"lab"},"うしろの予備日"),selN(st,"gap",GAPS,v=>v?v+"日":"なし",T,"予備日"))]));draw();return box}
+function renderJob(j){const o=PLAN.jobs.get(j.id);const T=()=>{touch(j);render()};const V=view.mjv||(view.mjv={});
+  const U=Object.fromEntries((o?o.units:[]).map(u=>[u.key,u]));const r=o&&jobRange(o);
+  const when=u=>u&&u.s!=null?mdw(u.s>>1)+(u.s%2?"午後":"")+((u.e-1)>>1!==u.s>>1?" 〜 "+mdw((u.e-1)>>1):(u.e-u.s===1&&u.s%2===0?"午前":"")):"—";
+  // 次にやる作業（まだ終わっていない、いちばん早い工程）
+  const nextU=o?o.units.filter(u=>!u.done&&u.s!=null).sort((a,b)=>a.s-b.s)[0]:null;
+  const panel=k=>V.p===k;const tgl=k=>()=>{V.p=V.p===k?"":k;drawJobModal()};
+  const chip=(k,t)=>h("button",{type:"button",class:"hchip"+(panel(k)?" on":""),on:{click:tgl(k)}},t+" ▾");
+  const head=h("div",{class:"hero jhero",style:"--c:"+COLORS[j.color]},h("div",{},h("div",{class:"hname"},(o&&o.late?"！ ":"")+jobName(j)),
+    h("div",{class:"hsub"},[dueLeft(j)||"〆切なし",r?"開始 "+mdw(r[0]>>1):""].filter(Boolean).join("　・　")),
+    h("div",{class:"hchips"},chip("due",j.due?"〆切 "+mdw(dn(j.due)):"〆切 未定"),chip("rel",j.release?"配信 "+mdw(dn(j.release)):"配信日 なし"),chip("mode",j.mode==="early"?"あいてるときに詰め込む":"ぎりぎり逆算"))),
+    h("button",{type:"button",class:"hchip"+(panel("name")?" on":""),style:"align-self:start",on:{click:tgl("name")}},"✏ 名前・色・メモ"));
+  const pbox=V.p?h("div",{class:"card jpanel",style:"--c:"+COLORS[j.color]},
+    panel("name")?[field("作品名",h("input",{class:"w",value:j.title,on:{change:e=>{j.title=e.target.value;T()}}})),field("話数・サブタイトル",h("input",{class:"w",value:j.ep,on:{change:e=>{j.ep=e.target.value;T()}}})),
+      field("色",h("div",{class:"ccol"},COLORS.map((c,i)=>h("button",{class:j.color===i?"on":"",style:"--c:"+c,"aria-label":"色"+(i+1),on:{click:()=>{j.color=i;T()}}})))),
+      field("メモ",h("textarea",{value:j.memo,style:"min-height:70px",on:{change:e=>{j.memo=e.target.value;touch(j)}}}))]:null,
+    panel("due")?field("〆切日（カレンダー上で動きません）",dateSel(()=>j.due,v=>{j.due=v;T()})):null,
+    panel("rel")?field("配信日・発売日",dateSel(()=>j.release,v=>{j.release=v;T()})):null,
+    panel("mode")?[field("組み方",seg(j,"mode",JMODE,T)),(j.mode==="early"||!j.due)?fromPick(j,T):null,h("p",{class:"note"},"ぎりぎり逆算：〆切から逆算して、いちばん遅く始められる予定にします。あいてるときに詰め込む：今日から（または指定した日から）、ほかの原稿の隙間（あいている日）に入れていきます。ネーム・作画などの重い作業は、始めたら終わるまでほかの原稿を入れません。")]:null):null;
+  // ミニ予定表（今日〜〆切）
+  const tl=(()=>{const us=o?o.units.filter(u=>u.s!=null):[];if(!us.length)return null;const T0=nowSlot(),due=dn(j.due);
+    const A=Math.min(T0,...us.map(u=>u.s)),B=Math.max(due!=null?(due+1)*2:0,...us.map(u=>u.e))+1,W=B-A,pc=x=>((x-A)/W*100).toFixed(2)+"%";
+    const days=[];const st=Math.max(1,Math.round(W/2/5));for(let d=Math.ceil(A/2);d*2<B-st;d+=st)days.push(d);
+    return h("div",{class:"card"},h("h3",{},"🗓 スケジュール"),h("div",{class:"jtl"},
+      us.map(u=>h("div",{class:"jb"+(u.light?" lt":"")+(u.done?" dn":"")+(u.late?" late":""),style:"left:"+pc(u.s)+";width:calc("+pc(u.e)+" - "+pc(u.s)+");--c:"+COLORS[j.color],title:u.name+"："+when(u)},SHORT[u.k]+(u.p?CIRC[u.p]:""))),
+      h("div",{class:"jtoday",style:"left:"+pc(T0),title:"今日"}),due!=null?h("div",{class:"jdue",style:"left:"+pc((due+1)*2)},h("span",{},"〆 "+md(due))):null),
+      h("div",{class:"jdates"},days.map(d=>h("span",{style:"left:"+pc(d*2)},md(d)))))})();
+  // 工程の予定・ボタン（分割したときは ①②③ ごと）
+  const ctl=(x,u,nm)=>x.done?h("span",{class:"sp"},h("span",{class:"pill ok"},"✓ 完了 "+mdw(dn(x.done))),h("button",{class:"btn sm",on:{click:e=>{e.stopPropagation();x.done="";x.aS="";audit("完了を取り消し："+jobName(j)+" "+nm);T()}}},"完了を取り消す"))
+    :h("span",{class:"sp"},u&&u.late?h("span",{class:"pill late"},"！ 〆切をこえます"):null,x.pinS?(x.mv?h("span",{class:"pill"},"✋ 動かした日にち",h("button",{class:"btn sm",style:"margin-left:6px;padding:0 8px",on:{click:e=>{e.stopPropagation();x.pinS=x.pinE=x.pinH="";x.mv=false;T()}}},"自動に戻す")):h("span",{class:"pill pin"},"📌 固定")):null,x.left!==""?h("span",{class:"pill"},"残り "+x.left+"日"):null,
+      u&&u===nextU?h("span",{class:"pill now"},"次はこれ"):null,
+      u?[h("button",{class:"btn sm pri",on:{click:e=>{e.stopPropagation();markDone(j,u)}}},"✓ 完了"),h("button",{class:"btn sm",on:{click:e=>{e.stopPropagation();leftStep(j,u)}}},"⏳ 残り"),u.p?h("button",{class:"btn sm",on:{click:e=>{e.stopPropagation();pinStep(j,u)}}},"📌 固定"):null]:null); // 分けた①②③は、それぞれの行で固定
+  const rows=j.steps.filter(st=>!OPT.has(st.k)||st.on||st.done).map(st=>{const zero=!!st.skip&&!st.done;const subs=arr(st.sub).length>1&&!st.skip?st.sub:null;
+    const u0=U[st.k],live=!st.done&&!st.skip&&!subs,open=V.o===st.k&&!st.done;
+    const splitBtn=n=>h("button",{type:"button",class:"btn sm"+(st.parts===n?" pri":""),"aria-pressed":String(st.parts===n),title:st.parts===n?"もう一度押すと分けるのをやめます（後ろの工程も）":"この工程と後ろの工程を"+n+"つに分けます",
+      on:{click:()=>{const pd=x=>arr(x.sub).some(y=>y.done);if(pd(st)){notice("完了した①②③がある工程は、分け方を変えられません。\n先に「完了を取り消す」を押してください。");return}const v=st.parts===n?1:n,i0=j.steps.indexOf(st);for(const s2 of j.steps.slice(i0))if(SPLIT.has(s2.k)&&!s2.done&&!pd(s2))s2.parts=v;j.steps=normJob(j).steps;audit("分割："+jobName(j)+" "+SNAME[st.k]+"から "+v);T()}}},n+"分割");
+    const sumDays=st.skip?"なし":st.unset?"日数 未記入":dtx(st.days);
+    const tog=()=>{if(st.done)return;V.o=open?"":st.k;drawJobModal()};
+    const line=h("div",{class:"jrow",role:"button",tabindex:"0","aria-expanded":String(open),title:st.done?"":"押すと日数・重さ・分割を変えられます",on:{click:tog,keydown:e=>{if(e.key==="Enter")tog()}}},
+      h("span",{class:"jdot"+(st.light||st.side?" lt":""),style:"--c:"+COLORS[j.color]}),h("span",{class:"snt"},SNAME[st.k]),
+      h("span",{class:"jw"},zero?"なし":st.done?"":subs?"合計 "+sumDays+"（"+subs.length+"つに分割）":when(u0)+"　・　"+sumDays),
+      zero?h("span",{class:"note"},open?"":"押すと戻せます"):subs?h("span",{}):ctl(st,u0,SNAME[st.k]),h("span",{class:"jcar"},st.done?"":open?"▴":"▾"));
+    const ed=open?h("div",{class:"jed"},
+      PAR.has(st.k)?h("p",{class:"note",style:"margin:0 0 6px"},st.k==="chara"?"プロットと同時に進めてOK":"キャララフと同時に進めてOK"):null,
+      h("div",{class:"srow",style:"border:0;padding:0"},stepEditor(st,T)),
+      !st.skip?h("div",{class:"bar",style:"margin-top:8px;gap:6px"},SPLIT.has(st.k)?[h("span",{class:"note"},"分ける："),splitBtn(2),splitBtn(3)]:null,live&&u0?h("button",{class:"btn sm",on:{click:()=>pinStep(j,u0)}},"📌 固定"):null):null):null;
+    // 分割した工程は、①②③ごとに予定と完了ボタン（開いているときは日数も）
+    const pq=subs?h("div",{class:"parts"},subs.map((x,pi)=>{const nm=SNAME[st.k]+CIRC[pi+1],u=U[st.k+"#"+(pi+1)];
+      return h("div",{class:"prow"+(x.done?" dn":"")},h("b",{class:"pn"},CIRC[pi+1]),open&&!x.done?selN(x,"days",DAYS.filter(v=>v>0),dtx,T,nm+"の日数"):null,x.done?null:h("span",{class:"jw"},when(u)),ctl(x,u,nm))})):null;
+    return h("div",{class:"jstep"+(st.done?" dn":"")+(zero?" zero":"")+(open?" open":""),style:"--c:"+COLORS[j.color]},line,ed,pq)});
+  return [h("div",{class:"bar jtopbar"},h("button",{class:"btn sm",title:"開いてからの変更を取り消して閉じます",on:{click:cancelJob}},"↩ 元に戻す"),h("button",{class:"btn pri",on:{click:saveJob}},"💾 保存")),head,pbox,
+    needDays(j)?h("div",{class:"warn"},"日数が「未記入」の工程があります。すべての工程の日数を入れると、カレンダーに付箋で出ます。"):null,
+    o&&o.warn.length?h("div",{class:"warn"},o.warn.map(w=>h("div",{},"！ "+w))):null,
+    o&&o.late&&!o.warn.length?h("div",{class:"warn"},(j.mode==="early"&&j.from&&j.due&&dn(j.from)>dn(j.due)?"！ 「詰め込みはじめる日」が〆切より後になっています。はじめる日を早めてください。\n":"")+"！ 〆切までに入りきりません。日数を減らす・予備日を削る・休みを動かす・〆切を相談する、などを検討してください。"+(o.over?"（軽い作業は上限をこえて重ねて表示しています）":"")):null,
+    o&&!o.late&&o.over?h("div",{class:"warn"},"軽い作業を、1日の上限（"+data.settings.lightMax+"件）をこえて重ねて、なんとか間に合わせています。"):null,
+    tl,
+    h("div",{class:"card"},h("h3",{},"📋 工程 ",h("span",{class:"note jhint",style:"font-weight:500"},"（押すと日数・重さ・分割を変えられます）")),rows,
+      h("div",{class:"bar jopt"},optBar(k=>j.steps.find(s=>s.k===k),T),
+        h("label",{class:"chk"},h("input",{type:"checkbox",checked:j.merge,on:{change:e=>toggleMerge(j,e.target.checked)}}),"下書き〜トーンを1つにまとめる"),
+        h("button",{class:"btn sm",on:{click:async()=>{const p=await choose("どのプリセットで工程を入れ直しますか？\n（完了の記録・固定・残り日数は消えます）",data.presets.map(p=>[p.id,p.name]));if(!p)return;const ps=data.presets.find(x=>x.id===p);j.merge=ps.merge;j.steps=stepsFromPreset(ps,ps.merge);T()}}},"プリセットから入れ直す")),
+      h("details",{class:"note",style:"margin-top:8px"},h("summary",{style:"cursor:pointer;font-weight:800"},"？ 工程のきまり"),
+        h("p",{},"順番は固定です（企画書→キャララフ→プロット→ネーム→下書き→作画→トーン仕上げ）。企画書・キャララフは必要なときだけ追加。使わない工程は「なし」で外せます。"),
+        h("p",{},"ネーム・下書き・作画・トーンは「2分割」「3分割」で①②③に分けられます（押した工程より後ろも同じ数に分かれます。もう一度押すとやめます）。同じ番号どうし（ネーム①→作画①）と、同じ工程の中（①→②→③）の順番を守り、番号がちがえば工程をこえて先に進めてOK（例：ネーム②より先に作画①）。日数ははじめ均等に分けています。予備日は最後の番号のあとに入ります。"))),
+    h("div",{class:"bar jact2"},h("button",{class:"btn",on:{click:()=>{j.archived=true;audit("終わった原稿へ："+jobName(j));touch(j);closeJob()}}},"終わった原稿にする"),
+      h("button",{class:"btn dang",on:{click:async()=>{if(!await ask("「"+jobName(j)+"」を削除しますか？","削除する"))return;data.jobs=data.jobs.filter(x=>x!==j);audit("原稿を削除："+jobName(j));touch();closeJob()}}},"削除"))]}
+
+/* ==== 設定 ==== */
+async function openSettings(){
+  await flush();const T=()=>{touch();plan()};
+  const hl=h("div",{},h("p",{class:"note"},"読み込み中…"));
+
+  const s=data.settings;
+  modal(h("h2",{},"⚙ 設定"),
+    h("h3",{style:"margin-top:10px"},"曜日ごとの作業"),h("p",{class:"note"},"「軽い作業だけ」の日は、軽い作業（企画書・キャララフなど）だけを入れます。"),
+    [1,2,3,4,5,6,0].map(i=>{const o={v:s.week[i]};return h("div",{class:"wrow"},h("b",{},WD[i]+"曜"),seg(o,"v",DMODE,()=>{s.week[i]=o.v;T()}))}),
+    h("div",{class:"wrow"},h("b",{},"祝日"),h("label",{class:"chk"},h("input",{type:"checkbox",checked:s.useHoli,on:{change:e=>{s.useHoli=e.target.checked;T()}}}),"日本の祝日を使う"),seg(s,"holi",DMODE,T)),
+    h("h3",{style:"margin-top:16px"},"軽い作業を重ねられる数"),h("div",{class:"wrow"},h("span",{},"同じ半日に、軽い作業を"),selN(s,"lightMax",[1,2,3,4,5],v=>v+"件まで",T)),
+
+    h("h3",{style:"margin-top:16px"},"履歴（10分ごとに自動保存・最新"+HKEEP+"件）"),hl,
+    h("h3",{style:"margin-top:16px"},"バックアップと復元"),
+    h("div",{class:"bar"},h("button",{class:"btn sm",on:{click:()=>{const a=h("a",{href:URL.createObjectURL(new Blob([pack(data)],{type:"application/json"})),download:"calendar-backup-"+today()+".json"});document.body.append(a);a.click();a.remove()}}},"💾 バックアップ"),
+      h("button",{class:"btn sm",on:{click:importBackup}},"↩ 復元")),
+    h("h3",{style:"margin-top:16px"},"操作の記録"),h("div",{class:"note",style:"max-height:140px;overflow:auto"},[...data.log].reverse().slice(0,50).map(l=>h("div",{},fmtD(l.t)+"　"+l.msg))),
+    h("h3",{style:"margin-top:16px"},"この端末のデータ"),h("p",{class:"note"},"共用のパソコンでは、使い終わったら消してください（ドライブに保存済みの内容は消えません）。"),
+    h("button",{class:"btn sm dang",on:{click:async()=>{await flush();if(dirty&&!await ask("まだドライブに保存していない変更があります。消すとその変更は失われます。消しますか？","消す"))return;try{localStorage.removeItem(CACHE)}catch(e){}await drive.signOut();location.reload()}}},"この端末の一時データを消して接続を切る"));
+  try{const fs=(await drive.list()).filter(f=>f.name.startsWith(HPRE)).sort((a,b)=>a.modifiedTime<b.modifiedTime?1:-1);
+    hl.replaceChildren(...(fs.length?fs.map(f=>h("div",{class:"hist"},h("span",{},fmtD(Date.parse(f.modifiedTime))+(f.name.includes("conflict")?"（競合）":"")),
+      h("button",{class:"btn sm",on:{click:async()=>{try{const o=normData(unpack(await drive.read(f.id)));
+        if(!await ask(fmtD(Date.parse(f.modifiedTime))+" の版（原稿 "+o.jobs.length+"件）に戻しますか？\n今の内容は履歴に残します。","戻す"))return;
+        await drive.create(HPRE+Date.now()+".json",pack(data));data=o;audit("履歴から復元");touch();document.querySelectorAll(".modal").forEach(x=>x.remove());view.mj=null;render()}catch(e){notice("この版は開けませんでした。")}}}},"この版に戻す"))):[h("p",{class:"note"},"まだ履歴はありません。")]))}
+  catch(e){hl.replaceChildren(h("p",{class:"note"},drive.connected()?"履歴を読み込めませんでした。":"Googleにログインすると表示されます。"))}}
+function importBackup(){const f=h("input",{type:"file",accept:".json,application/json"});f.onchange=async()=>{const file=f.files[0];if(!file)return;
+  let o;try{o=normData(unpack(await file.text()))}catch(x){notice("原稿カレンダーのバックアップファイルではありません。");return}
+  const on=drive.connected();if(!await ask("バックアップ（原稿 "+o.jobs.length+"件）で置き換えますか？\n"+(on?"今の内容は履歴に残します。":"いまはGoogleに未接続のため、今の内容は履歴に残りません。"),"置き換える"))return;
+  try{if(on)await drive.create(HPRE+Date.now()+".json",pack(data));data=o;audit("バックアップから復元");touch();document.querySelectorAll(".modal").forEach(x=>x.remove());view.mj=null;render()}catch(x){notice("戻せませんでした（通信を確認）。")}};f.click()}
+
+// 進捗アプリの⚙設定で「編集部カルテをつかう」にしたときだけ、📇 カルテ ボタンを出す（localStorage gf.apps.v1）
+const showApps=()=>{let o={};try{o=JSON.parse(localStorage.getItem("gf.apps.v1")||"{}")||{}}catch(e){}$("#kartelink").hidden=o.karte!=="on"};showApps();
+window.addEventListener("storage",e=>{if(e.key==="gf.apps.v1")showApps()});
+$("#bset").onclick=openSettings;$("#bhelp").onclick=openHelp;$("#acct").onclick=acctMenu;$("#tip").onclick=connect;
+boot();
+</script>
+</body>
+</html>
