@@ -271,6 +271,7 @@ select.unset{border-color:var(--ac);color:var(--ac);font-weight:800}
 :root[data-theme="night"] .nt.due,:root[data-theme="chocomint"] .nt.due{color:#fff;background:#e53935}
 .legend .nt.due{transform:none}
 @media (max-width:700px){.week{column-gap:3px}.week .dc{border-width:1.5px;border-radius:4px}.dc .dn{font-size:14px}.dc.today .dd{min-width:22px;height:22px;font-size:13px;border-width:1.5px}.nt.lt:not(.sd){border-left-width:4px;border-width:1.5px}.nt.hv{border-width:1.5px}.nt.due{padding:1px 4px;border-width:1.5px}}
+.nt.arch{opacity:.38}
 /* 原稿詳細のミニ予定表：背景を白っぽく */
 .jtl{background:repeating-linear-gradient(90deg,#e6ddd0 0 1px,transparent 1px 28px),#fff;border:1.5px solid #e6ddd0}
 
@@ -935,10 +936,10 @@ function dayAt(x,y){const el=document.elementFromPoint(x,y);const w=el&&el.close
 function slotAt(x,y){const el=document.elementFromPoint(x,y);const w=el&&el.closest(".week");if(!w)return null;const r=w.getBoundingClientRect();const f=Math.max(0,Math.min(13.999,(x-r.left)/r.width*14));
   return (+w.dataset.s)*2+Math.floor(f)}
 function noteEl(it){const tl=s=>(s||"無題").slice(0,10);
-  if(it.t==="due")return h("span",{class:"nt due","data-tip":"〆切："+jobName(it.j)},"〆！ "+tl(it.j.title)+(it.j.ep?" "+it.j.ep:""));
-  if(it.t==="rel")return h("span",{class:"nt rel","data-tip":"🚀 配信日："+jobName(it.j)},"🚀 "+tl(it.j.title)+(it.j.ep?" "+it.j.ep:""));
+  if(it.t==="due")return h("span",{class:"nt due"+(it.j.archived?" arch":""),"data-tip":"〆切："+jobName(it.j)},"〆！ "+tl(it.j.title)+(it.j.ep?" "+it.j.ep:""));
+  if(it.t==="rel")return h("span",{class:"nt rel"+(it.j.archived?" arch":""),"data-tip":"🚀 配信日："+jobName(it.j)},"🚀 "+tl(it.j.title)+(it.j.ep?" "+it.j.ep:""));
   if(it.t==="ev")return h("span",{class:"nt ev","data-tip":it.e.title||"予定"},(it.e.kind==="off"?"🏖 ":it.e.kind==="light"?"☕ ":"📌 ")+it.e.title);
-  const {o,u}=it;const c=h("span",{class:"nt"+(u.side?" lt sd":u.light?" lt":" hv")+(u.late?" late":"")+(u.done?" done":""),style:"--c:"+COLORS[o.j.color],"data-tip":jobName(o.j)+"："+u.name+(u.s!=null&&u.e!=null?"\n"+md(u.s>>1)+(((u.e-1)>>1)!==(u.s>>1)?" 〜 "+md((u.e-1)>>1):"")+(u.done?"（完了）":u.gap?"（＋予備日"+u.gap/2+"日）":""):"")+(u.late?"\n！ 〆切をこえています":"")},
+  const {o,u}=it;const c=h("span",{class:"nt"+(u.side?" lt sd":u.light?" lt":" hv")+(u.late?" late":"")+(u.done?" done":"")+(u.arch?" arch":""),style:"--c:"+COLORS[o.j.color],"data-tip":(u.arch?"✅ 終わった原稿：":"")+jobName(o.j)+"："+u.name+(u.s!=null&&u.e!=null?"\n"+md(u.s>>1)+(((u.e-1)>>1)!==(u.s>>1)?" 〜 "+md((u.e-1)>>1):"")+(u.done?"（完了）":u.gap?"（＋予備日"+u.gap/2+"日）":""):"")+(u.late?"\n！ 〆切をこえています":"")},
     (u.late?"！":"")+(u.fixed&&!u.moved?"📌":""),h("b",{class:"jt"},tl(o.j.title)),o.j.ep?h("span",{class:"ep"},o.j.ep):null,h("span",{},SHORT[u.k]+CIRC[u.p||0]));
   if(!u.done){c.classList.add("grab");c.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.stopPropagation();e.preventDefault();const f=slotAt(e.clientX,e.clientY);
     mv={on:true,moved:false,jid:o.j.id,k:u.key,from:f,to:f,us:u.s,ue:u.e,x0:e.clientX,y0:e.clientY}});
@@ -960,11 +961,17 @@ function renderMonth(){const y=view.y,m=view.m;const first=dn(y+"-"+pad(m+1)+"-0
   const end=last+(6-wdOf(last));const td=dn(today());const weeks=[];
   // 原稿の工程ごとに、作業する日のまとまり（連日は1枚の横長の付箋）
   const ue=u=>u.e+(u.done?0:u.gap);const uDays=new Map();for(const [d,xs] of PLAN.days)for(const x of xs){let a=uDays.get(x.u);if(!a)uDays.set(x.u,a={x,days:[]});a.days.push(d)}
+  // 終わった原稿（完成・「終わった原稿にする」）も、完了した工程は実際にやった日に薄い付箋で残す（予定の計算には入れない）
+  for(const j of data.jobs){if(!j.archived)continue;const o={j};
+    for(const st of j.steps){if(st.skip)continue;const sub=arr(st.sub);const xs=sub.length>1?sub.map((x,i)=>[x,i+1]):[[st,0]];
+      for(const [x,p] of xs){const z=dn(x.done);if(z==null)continue;const a=Math.min(dn(x.aS)??z,z);
+        const u={k:st.k,p,np:p?sub.length:0,key:st.k+(p?"#"+p:""),name:SNAME[st.k]+CIRC[p],done:true,light:st.light||st.side,side:st.side,s:a*2,e:z*2+2,gap:0,arch:true};
+        uDays.set(u,{x:{o,u},days:Array.from({length:z-a+1},(_,i)=>a+i)})}}}
   // 予備日は作業日のあとに足す（付箋＝作業日＋予備日。予備日の所はうすく表示）
   for(const [u,a] of uDays)if(!u.done&&u.gap>0&&u.e!=null){const ex=new Set(a.days);for(let s=u.e;s<u.e+u.gap;s++){const d=s>>1;if(!ex.has(d)){ex.add(d);a.days.push(d)}}}
   for(let w=start;w<=end;w+=7){const items=[];
     const seg=(t,c0,c1,extra)=>items.push({t,c0,c1,...extra});
-    for(const j of data.jobs)if(!j.archived){const a=dn(j.due),r=dn(j.release);if(a>=w&&a<w+7)seg("due",a-w,a-w,{j});if(r>=w&&r<w+7)seg("rel",r-w,r-w,{j})}
+    for(const j of data.jobs){const a=dn(j.due),r=dn(j.release);if(a>=w&&a<w+7)seg("due",a-w,a-w,{j});if(r>=w&&r<w+7)seg("rel",r-w,r-w,{j})}
     for(const e of data.events){const a=Math.max(dn(e.start),w),b=Math.min(dn(e.end),w+6);if(a<=b)seg("ev",a-w,b-w,{e})}
     for(const [u,{x,days}] of uDays){const ds2=days.filter(d=>d>=w&&d<w+7).sort((p,q)=>p-q);let k=0;
       while(k<ds2.length){let l=k;while(l+1<ds2.length&&ds2[l+1]<=ds2[l]+1+((()=>{let g=0;for(let d=ds2[l]+1;d<ds2[l+1];d++)if(PLAN.mode(d).every(m=>m==="off"))g++;else return 99;return g})()===ds2[l+1]-ds2[l]-1?ds2[l+1]-ds2[l]-1:0))l++;
