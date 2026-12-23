@@ -110,6 +110,7 @@ select{max-width:100%}.r{min-width:0}.r>*{max-width:100%}.card{min-width:0;overf
 .tabs2 button:first-child{border-radius:999px 0 0 999px;border-right:0}.tabs2 button:last-child{border-radius:0 999px 999px 0}
 .tabs2 button.on{background:var(--ac);color:var(--ontx)}
 .chips button.past,.pastc{opacity:.55}
+.chk.dis{opacity:.45;cursor:default}
 .chk{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1.5px solid var(--inb);border-radius:999px;background:var(--soft);font-size:14px;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--ac)}
 .card{margin:0 0 16px;padding:18px 18px 16px}
@@ -335,7 +336,10 @@ function openHelp(){
           N(3,h("b",{},"ついでOK"),"：休みの日以外なら、何とでも重ねられます。件数にも数えません。"))),
       item("作業の分割について（①②③）",im("cal_h_split.webp","工程を分割する"),
         ol(N(1,"工程の行を開いて「2分割」「3分割」を押すと、その工程と後ろの工程が同じ数に分かれます。押してある方をもう一度押すと、元に戻ります。"),N(2,"日数は、はじめは均等に分かれます。①②③ごとに変えられます。"),N(3,"①②③ごとに、完了・残り・固定ができます。")),
-        ul("同じ番号どうし（ネーム①→作画①→トーン①）と、同じ工程の中（①→②→③）は、順番が入れ替わりません。","番号がちがえば、工程をこえて先に進めてOKです（例：ネーム②より先に作画①）。","予備日は、最後の番号のあとに入ります。"))),
+        ul("同じ番号どうし（ネーム①→作画①→トーン①）と、同じ工程の中（①→②→③）は、順番が入れ替わりません。","番号がちがえば、工程をこえて先に進めてOKです（例：ネーム②より先に作画①）。","予備日は、最後の番号のあとに入ります。")),
+      item("コミックス作業（単行本）",
+        h("p",{},"原稿を追加する画面で「📚 コミックス作業」にチェックすると、工程が「表紙カラーラフ・表紙カラー・本文修正・本文描きおろし・書店特典・サイン本」に入れかわります。"),
+        ul("この6つは順番自由です。自動ではこの並びで置きますが、付箋を動かして入れかえてOKです。","使わない工程は「なし」にします。「下書き〜トーンを1つにまとめる」とは同時に選べません。","進捗アプリに連携すると、この6つ（「なし」以外）が「その他」の項目になり、ほかの工程は作業なしで登録されます。"))),
     group("🧮","予定の組まれ方",
       item("ぎりぎり逆算",bar(["now","","","","a","a","b","b","due"]),
         ul("〆切から逆算して、いちばん遅く始められる日に置きます。","早い日はあいたままになるので、ほかの原稿や休みに使えます。","〆切に間に合わないときは、付箋に「！」が付きます。")),
@@ -378,9 +382,11 @@ const SCOPE="https://www.googleapis.com/auth/drive.appdata"; // ドライブの�
 let MAIN="cal-main.json",HPRE="cal-hist-";const HKEEP=60,HEVERY=10*60*1000,SAVE_DELAY=1500;
 const STEPS=[["kikaku","企画書"],["chara","キャララフ"],["plot","プロット"],["name","ネーム"],["shita","下書き"],["sakuga","作画"],["tone","トーン仕上げ"]];
 const MERGED=["shita","sakuga","tone"],MATOME=["matome","作画まとめ（下書き〜トーン）"];
+// コミックス作業（単行本の作業）：選ぶと工程がこの6つに入れかわる。順番は自由（自動ではこの並びで置く）
+const COMICS=[["cvrough","表紙カラーラフ"],["cvcolor","表紙カラー"],["fix","本文修正"],["kaki","本文描きおろし"],["tokuten","書店特典"],["sign","サイン本"]];
 const PAR=new Set(["chara","plot"]); // 同じ原稿の中で、同時に進めてよい工程
-const SNAME=Object.fromEntries([...STEPS,MATOME]);
-const SHORT={kikaku:"企画",chara:"キャラ",plot:"プロット",name:"ネーム",shita:"下書",sakuga:"作画",tone:"トーン",matome:"作画"};
+const SNAME=Object.fromEntries([...STEPS,MATOME,...COMICS]);
+const SHORT={kikaku:"企画",chara:"キャラ",plot:"プロット",name:"ネーム",shita:"下書",sakuga:"作画",tone:"トーン",matome:"作画",cvrough:"表紙ラフ",cvcolor:"表紙",fix:"修正",kaki:"描下ろし",tokuten:"特典",sign:"サイン"};
 const COLORS=["#f05a28","#2563eb","#20a46b","#8e44ad","#d18f00","#00897b","#d81b60","#6d4c41"];
 const DMODE=[["full","作業する"],["light","軽い作業だけ"],["off","休み"]];
 const EKIND=[["off","完全に休み（作業しない）"],["light","軽い作業だけできる"],["none","予定だけ（作業はふつう）"]];
@@ -508,6 +514,10 @@ const fighter=window.CAL_FAKE_FS||fsFighter;
 const FNM=k=>k==="matome"?"作画まとめ":SNAME[k];const FSTG={name:"name",shita:"draft",sakuga:"art",tone:"tone",matome:"art"}; // カレンダーの工程 → 進捗アプリの工程
 function toFighter(j){ // 進捗アプリの6工程：プロット／ネーム／下書き／作画／トーン／その他
   const by=Object.fromEntries(j.steps.map(s=>[s.k,s]));const off={},stages={plot:[],name:[],draft:[],art:[],tone:[],etc:[]};
+  if(j.comics){ // コミックス作業：「その他」に6項目（なしにした項目は入れない）、ほかの工程はすべて作業なし
+    off.plot=off.name=off.draft=off.art=off.tone=true;for(const st of j.steps)if(!st.skip)stages.etc.push({n:SNAME[st.k],total:1,done:st.done?1:0});if(!stages.etc.length)off.etc=true;
+    const d=dn(j.due);let due=null;if(d!=null){const x=new Date(d*DAY);due=new Date(x.getUTCFullYear(),x.getUTCMonth(),x.getUTCDate(),23,59).getTime()}
+    return {title:jobName(j).slice(0,100),due,off,stages}}
   if(by.plot&&by.plot.skip)off.plot=true;if(by.name&&by.name.skip)off.name=true;
   if(j.merge){if(by.matome&&by.matome.skip){off.draft=off.art=off.tone=true}}
   else{if(by.shita&&by.shita.skip)off.draft=true;if(by.sakuga&&by.sakuga.skip)off.art=true;if(by.tone&&by.tone.skip)off.tone=true}
@@ -552,7 +562,7 @@ const fFull=(d,k)=>{const a=Array.isArray(d.stages[k])?d.stages[k]:[];if(!a.leng
 function doneStep(st,dd){for(const x of [st,...arr(st.sub)]){if(x!==st&&x.done)continue;x.aS=x.aS||dd;x.done=dd;x.left="";x.pinS=x.pinE=x.pinH="";x.mv=false}}
 function fStepsDone(j,d){const off=d.off||{},by=Object.fromEntries(j.steps.map(s=>[s.k,s])),hit=[];
   const etc=k=>{const a=Array.isArray(d.stages.etc)?d.stages.etc:[];const it=a.find(it=>it&&it.n===SNAME[k]);return !!(it&&+it.total>0&&+it.done>=+it.total)};
-  const chk={kikaku:()=>etc("kikaku"),chara:()=>etc("chara"),plot:()=>!off.plot&&fFull(d,"plot"),name:()=>!off.name&&fFull(d,"name"),
+  const chk={...Object.fromEntries(COMICS.map(([k])=>[k,()=>etc(k)])),kikaku:()=>etc("kikaku"),chara:()=>etc("chara"),plot:()=>!off.plot&&fFull(d,"plot"),name:()=>!off.name&&fFull(d,"name"),
     shita:()=>!off.draft&&fFull(d,"draft"),sakuga:()=>!off.art&&fFull(d,"art"),tone:()=>!off.tone&&fFull(d,"tone"),
     matome:()=>{const ks=["draft","art","tone"].filter(k=>!off[k]);return ks.length>0&&ks.every(k=>fFull(d,k))}};
   const td=today(),ud=d.upd?localDate(d.upd):td,dd=dn(ud)<dn(td)?ud:td;const o=PLAN&&PLAN.jobs.get(j.id);let early=false;
@@ -592,12 +602,12 @@ const obj=x=>x&&typeof x==="object"&&!Array.isArray(x)?x:{};
 const oneOf=(v,list,def)=>list.includes(v)?v:def;
 const num=(v,list,def)=>{v=+v;return list.includes(v)?v:def};
 const dstr=v=>dn(v)!=null?str(v).slice(0,10):"";
-const kindsOf=merge=>merge?["kikaku","chara","plot","name","matome"]:STEPS.map(x=>x[0]);
+const kindsOf=(merge,comics)=>comics?COMICS.map(x=>x[0]):merge?["kikaku","chara","plot","name","matome"]:STEPS.map(x=>x[0]);
 const DEF_SKIP={shita:true}; // はじめから「なし」の工程
-const DEF_STEP={kikaku:[0.5,1,0],chara:[0.5,1,0],plot:[1,1,0],name:[5,0,1],shita:[3,0,0],sakuga:[7,0,0],tone:[2,0,1],matome:[9,0,1]}; // [日数, 軽い作業か, うしろの予備日]
+const DEF_STEP={kikaku:[0.5,1,0],chara:[0.5,1,0],plot:[1,1,0],name:[5,0,1],shita:[3,0,0],sakuga:[7,0,0],tone:[2,0,1],matome:[9,0,1],cvrough:[1,0,0],cvcolor:[3,0,1],fix:[3,0,0],kaki:[5,0,1],tokuten:[1,0,0],sign:[1,1,0]}; // [日数, 軽い作業か, うしろの予備日]
 const OPT=new Set(["kikaku","chara"]); // いつもはない作業（必要なときだけ追加）
 function normPS(o,k){o=obj(o);const d=DEF_STEP[k];o.k=k;if(OPT.has(k))o.on=o.on===undefined?(o.days!==undefined&&+o.days>0):!!o.on;else o.skip=o.skip===undefined?(o.days!==undefined?!(+o.days>0):!!DEF_SKIP[k]):!!o.skip;if(o.days!==undefined&&!(+o.days>0))o.days=d[0]||1;if(+o.days===0.3)o.days=0.5;o.days=num(o.days,DAYS,d[0]);o.light=o.light===undefined?!!d[1]:!!o.light;o.side=!!o.side;if(o.side)o.light=true;o.gap=num(o.gap,GAPS,d[2]);return o}
-function normPreset(p){p=obj(p);p.id=p.id||uid();p.name=str(p.name)||"プリセット";p.merge=!!p.merge;p.steps=obj(p.steps);for(const k of [...STEPS.map(x=>x[0]),"matome"])p.steps[k]=normPS(p.steps[k],k);return p}
+function normPreset(p){p=obj(p);p.id=p.id||uid();p.name=str(p.name)||"プリセット";p.merge=!!p.merge;p.comics=!!p.comics;p.steps=obj(p.steps);for(const k of [...STEPS.map(x=>x[0]),"matome",...COMICS.map(x=>x[0])])p.steps[k]=normPS(p.steps[k],k);return p}
 function normStep(s,k){s=normPS(s,k);s.unset=!!s.unset&&!s.done;for(const f of ["done","aS","pinS","pinE"])s[f]=dstr(s[f]);s.pinH=s.pinS&&typeof s.pinH==="string"?s.pinH.replace(/[^pa]/g,""):"";s.mv=!!(s.mv&&s.pinS);s.left=s.left===""||s.left==null||isNaN(+s.left)?"":+s.left;return s}
 // 分割（①②③）：ネーム・下書き・作画・トーン・作画まとめ。各工程の st.parts＝分割数（1〜3。押した工程より後ろも同じ数に）、st.sub＝分割ごとの日数・完了・固定
 const SPLIT=new Set(["name","shita","sakuga","tone","matome"]),CIRC=["","①","②","③"];
@@ -610,8 +620,8 @@ function partsOf(st,n){const old=arr(st.sub);const tot=old.length?old.reduce((a,
 function syncParts(j){for(const st of j.steps){const a=arr(st.sub);if(a.length<2)continue;
   if(a.every(x=>x.done)){st.done=a.map(x=>x.done).sort().pop();st.aS=a.map(x=>x.aS||x.done).sort()[0]}else{st.done="";st.aS=""}st.days=a.reduce((t,x)=>t+x.days,0)}}
 function normJob(j){j=obj(j);j.id=j.id||uid();for(const f of ["title","ep","memo","fid","fprev","fdone"])j[f]=str(j[f]);j.due=dstr(j.due);j.release=dstr(j.release);j.from=dstr(j.from);
-  j.mode=oneOf(j.mode,["late","early"],"late");j.color=num(j.color,COLORS.map((_,i)=>i),0);j.merge=!!j.merge;j.archived=!!j.archived;
-  const old=Object.fromEntries(arr(j.steps).map(s=>[s.k,s]));j.steps=kindsOf(j.merge).map(k=>normStep(old[k],k));
+  j.mode=oneOf(j.mode,["late","early"],"late");j.color=num(j.color,COLORS.map((_,i)=>i),0);j.merge=!!j.merge;j.comics=!!j.comics;if(j.comics)j.merge=false;j.archived=!!j.archived;
+  const old=Object.fromEntries(arr(j.steps).map(s=>[s.k,s]));j.steps=kindsOf(j.merge,j.comics).map(k=>normStep(old[k],k));
   const jp=num(j.parts,[1,2,3],1);delete j.parts; // 旧版（原稿ごとの分割数）は各工程に読み替え
   for(const st of j.steps){if(SPLIT.has(st.k)){st.parts=num(st.parts,[1,2,3],jp);if(st.parts>1)st.sub=partsOf(st,st.parts);else delete st.sub}else{delete st.parts;delete st.sub}}syncParts(j);j.created=j.created||Date.now();j.updated=j.updated||j.created;return j}
 function normEv(e){e=obj(e);e.id=e.id||uid();e.title=str(e.title);e.start=dstr(e.start)||today();e.end=dstr(e.end)||e.start;if(dn(e.end)<dn(e.start))e.end=e.start;
@@ -625,7 +635,7 @@ function audit(msg){data.log.push({t:Date.now(),msg});if(data.log.length>300)dat
 // 日数が未記入の工程（進捗アプリから読み込んだ直後）が残っている原稿は、カレンダーに置かない
 const needDays=j=>j.steps.some(st=>st.unset&&!st.done&&!st.skip&&(!OPT.has(st.k)||st.on));
 const jobName=j=>(j.title||"（無題）")+(j.ep?" "+j.ep:"");
-function stepsFromPreset(p,merge){return kindsOf(merge).map(k=>normStep(JSON.parse(JSON.stringify(p.steps[k])),k))}
+function stepsFromPreset(p,merge,comics){return kindsOf(merge,comics).map(k=>normStep(JSON.parse(JSON.stringify(p.steps[k])),k))}
 
 /* ==== 自動スケジュール ====
   時間の単位は「半日」（午前・午後）。1日の作業のしかた：作業する／軽い作業だけ／休み（曜日・祝日・予定で決まる）。
@@ -640,7 +650,7 @@ function dayModes(n){const s=data.settings;const b=s.useHoli&&holi(n)?s.holi:s.w
 const nowSlot=()=>dn(today())*2+(new Date().getHours()>=13?1:0);
 let PLAN=null;
 // 同じ原稿の工程の順番。v が u より先でなければならないか（直接）。同じ工程なら①→②→③、ちがう工程なら同じ番号どうし（分割していない工程は全部と）
-const RANK={kikaku:0,chara:1,plot:1,name:2,shita:3,matome:3,sakuga:4,tone:5};
+const RANK={kikaku:0,chara:1,plot:1,name:2,shita:3,matome:3,sakuga:4,tone:5,cvrough:0,cvcolor:0,fix:0,kaki:0,tokuten:0,sign:0}; // コミックス作業は順番自由（同じ数字＝たがいに待たない）
 const before1=(v,u)=>v!==u&&(v.k===u.k?v.p<u.p:RANK[v.k]<RANK[u.k]&&(!v.p||!u.p||v.np!==u.np||v.p===u.p));
 function ancestors(u,us){const out=new Set(),st=[u];while(st.length){const x=st.pop();for(const v of us)if(!out.has(v)&&before1(v,x)){out.add(v);st.push(v)}}return out}
 function descendants(u,us){const out=new Set(),st=[u];while(st.length){const x=st.pop();for(const v of us)if(!out.has(v)&&before1(x,v)){out.add(v);st.push(v)}}return out}
@@ -1084,8 +1094,10 @@ function newJob(){const d={title:"",ep:"",due:"",release:"",from:"",preset:data.
   const pb=h("div",{style:"background:var(--soft);border-radius:16px;padding:10px 14px;margin:4px 0 0"});
   const drawP=()=>{const P=()=>{if(!dp.changed){dp.changed=true;drawP()}};const nm={v:""};
     pb.replaceChildren(...[seg(d,"preset",data.presets.map(p=>[p.id,p.name]),()=>{load();drawP()}),
-      h("label",{class:"chk",style:"margin:8px 0"},h("input",{type:"checkbox",checked:dp.merge,on:{change:e=>{dp.merge=e.target.checked;dp.changed=true;drawP()}}}),"下書き・作画・トーンを1つにまとめる"),
-      optBar(k=>dp.steps[k],()=>{dp.changed=true;drawP()}),kindsOf(dp.merge).filter(k=>!OPT.has(k)||dp.steps[k].on).map(k=>h("div",{class:"srow"},h("div",{class:"sn"},h("span",{class:"snt"},SNAME[k])),stepEditor(dp.steps[k],P))),
+      h("div",{class:"bar",style:"margin:8px 0;gap:6px 18px"},
+        h("label",{class:"chk"+(dp.comics?" dis":"")},h("input",{type:"checkbox",checked:dp.merge,disabled:dp.comics,on:{change:e=>{dp.merge=e.target.checked;dp.changed=true;drawP()}}}),"下書き・作画・トーンを1つにまとめる"),
+        h("label",{class:"chk"},h("input",{type:"checkbox",checked:dp.comics,on:{change:e=>{dp.comics=e.target.checked;dp.changed=true;drawP()}}}),"📚 コミックス作業")),
+      dp.comics?h("p",{class:"note",style:"margin:0 0 6px"},"単行本の作業です。工程が「表紙カラーラフ・表紙カラー・本文修正・本文描きおろし・書店特典・サイン本」に入れかわります。順番は自由（自動ではこの並びで置き、付箋を動かして入れかえてOK）。使わない工程は「なし」に。"):optBar(k=>dp.steps[k],()=>{dp.changed=true;drawP()}),kindsOf(dp.merge&&!dp.comics,dp.comics).filter(k=>!OPT.has(k)||dp.steps[k].on).map(k=>h("div",{class:"srow"},h("div",{class:"sn"},h("span",{class:"snt"},SNAME[k])),stepEditor(dp.steps[k],P))),
       dp.changed?h("div",{class:"bar",style:"margin-top:8px"},h("span",{class:"note",style:"width:100%"},"変更した内容は、この原稿に使われます。プリセットにも残すときは："),
         h("button",{class:"btn sm pri",on:{click:()=>{const real=cur();const keep=real.name;Object.assign(real,normPreset(JSON.parse(JSON.stringify(dp))),{id:real.id,name:keep});delete real.changed;audit("プリセットを上書き："+keep);touch();dp.changed=false;drawP()}}},"「"+cur().name+"」に上書き保存")):null,
       h("details",{style:"margin-top:10px",open:mg.open,on:{toggle:e=>{mg.open=e.target.open}}},h("summary",{class:"note",style:"cursor:pointer;font-weight:800"},"📦 プリセットの登録・名前変更・削除"),
@@ -1100,7 +1112,7 @@ function newJob(){const d={title:"",ep:"",due:"",release:"",from:"",preset:data.
     field("〆切日",(()=>{const box=h("div",{});const dr=()=>{box.replaceChildren(d.tbd?h("span",{class:"note",style:"font-weight:800"},"未定（あとで原稿の画面から入れられます）"):dateSel(()=>d.due,v=>{d.due=v}),h("label",{class:"chk",style:"margin-top:6px"},h("input",{type:"checkbox",checked:!!d.tbd,on:{change:e=>{d.tbd=e.target.checked;if(d.tbd){d.due="";d.mode="early"}dr();drawM()}}}),"〆切は未定（あとから変更）"))};dr();return box})()),field("配信日・発売日（なくてもOK）",dateSel(()=>d.release,v=>{d.release=v})),
     h("label",{class:"f"},"工程のプリセット（ここで日数などを変えてから追加できます）"),pb,mbox,
     h("div",{class:"bar",style:"margin-top:14px"},h("button",{class:"btn pri",on:{click:()=>{if(!d.title.trim()){notice("作品名を入れてください。");return}
-      const p=dp;const j=normJob({title:d.title.trim(),ep:d.ep.trim(),due:d.tbd?"":d.due,release:d.release,from:((d.tbd||!d.due)?"early":d.mode)==="early"?d.from:"",mode:(d.tbd||!d.due)?"early":d.mode,color:d.color,merge:p.merge,steps:stepsFromPreset(p,p.merge)});
+      const p=dp;const j=normJob({title:d.title.trim(),ep:d.ep.trim(),due:d.tbd?"":d.due,release:d.release,from:((d.tbd||!d.due)?"early":d.mode)==="early"?d.from:"",mode:(d.tbd||!d.due)?"early":d.mode,color:d.color,merge:p.merge&&!p.comics,comics:p.comics,steps:stepsFromPreset(p,p.merge&&!p.comics,p.comics)});
       data.jobs.push(j);audit("原稿を追加："+jobName(j));touch(j);m.remove();openJob(j.id)}}},"追加して予定を組む")))}
 
 async function markDone(j,u){const st=u.st,td=today();let dd=td;
@@ -1198,10 +1210,11 @@ function renderJob(j){const o=PLAN.jobs.get(j.id);const T=()=>{touch(j);render()
     o&&!o.late&&o.over?h("div",{class:"warn"},"軽い作業を、1日の上限（"+data.settings.lightMax+"件）をこえて重ねて、なんとか間に合わせています。"):null,
     tl,
     h("div",{class:"card"},h("h3",{},"📋 工程 ",h("span",{class:"note jhint",style:"font-weight:500"},"（押すと日数・重さ・分割を変えられます）")),rows,
-      h("div",{class:"bar jopt"},optBar(k=>j.steps.find(s=>s.k===k),T),
-        h("label",{class:"chk"},h("input",{type:"checkbox",checked:j.merge,on:{change:e=>toggleMerge(j,e.target.checked)}}),"下書き〜トーンを1つにまとめる"),
-        h("button",{class:"btn sm",on:{click:async()=>{const p=await choose("どのプリセットで工程を入れ直しますか？\n（完了の記録・固定・残り日数は消えます）",data.presets.map(p=>[p.id,p.name]));if(!p)return;const ps=data.presets.find(x=>x.id===p);j.merge=ps.merge;j.steps=stepsFromPreset(ps,ps.merge);T()}}},"プリセットから入れ直す")),
+      h("div",{class:"bar jopt"},j.comics?h("span",{class:"note",style:"font-weight:800"},"📚 コミックス作業"):[optBar(k=>j.steps.find(s=>s.k===k),T),
+        h("label",{class:"chk"},h("input",{type:"checkbox",checked:j.merge,on:{change:e=>toggleMerge(j,e.target.checked)}}),"下書き〜トーンを1つにまとめる")],
+        h("button",{class:"btn sm",on:{click:async()=>{const p=await choose("どのプリセットで工程を入れ直しますか？\n（完了の記録・固定・残り日数は消えます）",data.presets.map(p=>[p.id,p.name]));if(!p)return;const ps=data.presets.find(x=>x.id===p);j.comics=ps.comics;j.merge=ps.merge&&!ps.comics;j.steps=stepsFromPreset(ps,j.merge,j.comics);T()}}},"プリセットから入れ直す")),
       h("details",{class:"note",style:"margin-top:8px"},h("summary",{style:"cursor:pointer;font-weight:800"},"？ 工程のきまり"),
+        j.comics?h("p",{},"コミックス作業は順番自由です。自動ではこの並びで置きますが、付箋を動かして入れかえてOK。使わない工程は「なし」で外せます。"):null,
         h("p",{},"順番は固定です（企画書→キャララフ→プロット→ネーム→下書き→作画→トーン仕上げ）。企画書・キャララフは必要なときだけ追加。使わない工程は「なし」で外せます。"),
         h("p",{},"ネーム・下書き・作画・トーンは「2分割」「3分割」で①②③に分けられます（押した工程より後ろも同じ数に分かれます。もう一度押すとやめます）。同じ番号どうし（ネーム①→作画①）と、同じ工程の中（①→②→③）の順番を守り、番号がちがえば工程をこえて先に進めてOK（例：ネーム②より先に作画①）。日数ははじめ均等に分けています。予備日は最後の番号のあとに入ります。"))),
     h("div",{class:"bar jact2"},h("button",{class:"btn",on:{click:()=>{j.archived=true;audit("終わった原稿へ："+jobName(j));touch(j);closeJob()}}},"終わった原稿にする"),
