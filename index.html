@@ -229,6 +229,12 @@ p,li,td,th,label,h3,b,.head>*,.mini .l,.rwork,.note,.pct,.cd,.exp,.nm,.v,.mn,.mc
 #appdlg .ach{display:flex;gap:8px;flex-wrap:wrap}#appdlg .ach .btn{margin:0}#appdlg .ach .btn.on{background:var(--ac);color:var(--ontx,#fff)}
 #hbtns #acts{display:none}#appdlg #acts{display:flex;gap:8px;flex-wrap:wrap}#appdlg #acts .btn{margin:0}#appdlg #acts [hidden]{display:none}
 #appdlg h3{margin:16px 0 4px;font-size:16px}
+.plist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.plist .btn{margin:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#appdlg .arow p{overflow-wrap:anywhere}#appdlg .pst.off{opacity:.65}#appdlg .pst .head{display:flex;justify-content:space-between;align-items:center}
+#appdlg .pst .row{flex-wrap:nowrap;gap:6px}#appdlg .pst .row input[type=text]{flex:1 1 0;min-width:0}#appdlg .pst .row .note{flex:none}#appdlg .pst .row .num{width:58px;flex:none}#appdlg .pst .row .x{flex:none}
+#appdlg .pact{position:sticky;bottom:-18px;display:flex;justify-content:flex-end;gap:8px;background:var(--card);padding:10px 0 18px;margin-bottom:-18px}#appdlg .pact .btn{margin:0}
+#tovw{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}#tovw a{color:var(--ac);font-weight:800}
+.login.vw{border:2px solid var(--all)}.vurl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.vurl input{flex:1 1 220px;min-width:0;padding:8px 10px;border:1.5px solid var(--inb);border-radius:14px;background:var(--card);color:var(--tx);font:inherit;font-size:16px}.vurl .btn{margin:0}
 #appdlg .opn{margin-top:8px;font-size:14px}#appdlg .opn a{color:var(--ac);font-weight:800}
 @media (max-width:560px){.appic{width:30px;height:30px;font-size:15px}#hbtns{flex-wrap:wrap;justify-content:flex-start;gap:4px}#hbtns .btn{padding:6px 7px;font-size:12px}}
 #themebtn{width:30px;height:30px;margin-left:4px;padding:0;border-radius:50%;border:2px solid var(--tx);flex:none;cursor:pointer;
@@ -256,7 +262,7 @@ p,li,td,th,label,h3,b,.head>*,.mini .l,.rwork,.note,.pct,.cd,.exp,.nm,.v,.mn,.mc
     <div id="themepanel" role="menu" hidden></div>
     <input id="file" type="file" accept=".json,application/json" hidden></div></div>
 <div id="login" class="card login">
-  <b>ログイン</b>
+  <b id="ltitle">ログイン</b>
   <p class="note" id="lmsg"></p>
   <input id="uid" type="text" maxlength="30" autocomplete="username" placeholder="ID">
   <input id="upw" type="password" autocomplete="current-password" placeholder="パスワード（6文字以上）" hidden>
@@ -267,6 +273,7 @@ p,li,td,th,label,h3,b,.head>*,.mini .l,.rwork,.note,.pct,.cd,.exp,.nm,.v,.mn,.mc
   </div>
   <div class="row2"><button id="go" class="btn pri">ログイン</button><button id="up" class="btn" hidden>新規登録</button></div>
   <div id="lerr" class="note"></div>
+  <div id="tovw" class="note" hidden>見るだけの方（編集者さんなど）は、<a href="#viewer">👀 閲覧者専用の画面</a>へ</div>
 </div>
 <div id="app" hidden>
   <div class="bar2"><span>ID：<b id="who"></b></span>
@@ -340,7 +347,7 @@ const normWork=w=>{const c=+w.created||Date.now();return {id:(String(w.id||"").r
 const worksOf=d=>Array.isArray(d&&d.works)?d.works.map(normWork):[];
 
 /* ---- 状態 ---- */
-let myId=null,uid=null,store={members:{},pws:{},names:{},migrated:{},groups:{},roles:{}},model={works:[newWork()]},curId=null,saveTimer=null,saving=Promise.resolve(),forceRoom=false;
+let myId=null,uid=null,store={members:{},pws:{},names:{},migrated:{},groups:{},roles:{},presets:{}},model={works:[newWork()]},curId=null,saveTimer=null,saving=Promise.resolve(),forceRoom=false;
 let FB=null,cloudIds=new Set(),lastJson={};
 const groups=new Map(); // 共有グループ（キー：ルームID）
 let limitOpen=false,viewer=false,pendingRole=null,needNameUp=false;
@@ -368,7 +375,7 @@ function touchAll(){
 /* ---- ローカル保存 ---- */
 const KEY="mangaProgress.v1";
 function loadStore(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==="object")store=o}}catch(e){}
-  for(const k of ["members","pws","names","migrated","groups","roles"])if(!store[k]||typeof store[k]!=="object")store[k]={}}
+  for(const k of ["members","pws","names","migrated","groups","roles","presets"])if(!store[k]||typeof store[k]!=="object")store[k]={}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(store));return true}catch(e){return false}}
 const dname=()=>(store.names[myId]||myId||"");
 
@@ -657,6 +664,82 @@ function openResult(w){
         h("div",{className:"rhint"},"「PDFで保存」を押すと、印刷画面が開きます。プリンターの欄で「PDFに保存」を選んで、保存してください。"))));
   document.body.append(resultEl);resultEl.scrollTop=0;
 }
+/* ---- 原稿プリセット（よく使う「作業なし・項目・全体数」の型）---- */
+// 端末に保存し、クラウド（users/{uid}/profile/presets）にも写す。新しいほうを使う
+const MAX_PRESETS=5;
+const normPreset=p=>({name:String((p&&p.name)||"").trim().slice(0,20)||"プリセット",off:Object.fromEntries(STAGES.filter(([k])=>p&&p.off&&p.off[k]).map(([k])=>[k,true])),
+  stages:Object.fromEntries(STAGES.map(([k])=>[k,((p&&p.stages&&p.stages[k])||[]).map(it=>({n:String(it.n||""),total:Math.max(0,Math.floor(+it.total||0))}))]))});
+const presets=()=>{const o=store.presets[myId];return o&&Array.isArray(o.list)?o.list.slice(0,MAX_PRESETS).map(normPreset):[]};
+function savePresetsCloud(){const o=store.presets[myId];if(!CLOUD||!FB||!uid||viewer||!o)return;FB.fs.setDoc(wref("users",uid,"profile","presets"),{list:o.list,t:o.t}).catch(()=>{})}
+function setPresets(list){store.presets[myId]={list:list.slice(0,MAX_PRESETS).map(normPreset),t:Math.max(Date.now(),((store.presets[myId]||{}).t||0)+1)};persist();savePresetsCloud();renderPresetBox()}
+// クラウドのプリセットを取り込む。この端末のほうが新しいときだけ false
+function mergePresets(docs){
+  const d=docs.find(x=>x.id==="presets"),c=d&&d.data(),l=store.presets[myId];
+  if(!c||!Array.isArray(c.list))return !l;
+  if(l&&(+l.t||0)>(+c.t||0))return false;
+  store.presets[myId]={list:c.list,t:+c.t||0};persist();return true;
+}
+// 設定を開いたときに、別の端末で変えたプリセットを読み直す（古い一覧で上書きしないため）
+async function pullPresets(){
+  if(!CLOUD||!FB||!uid||viewer)return false;
+  const id=uid,t=(store.presets[myId]||{}).t;
+  try{const s=await FB.fs.getDocs(FB.fs.collection(FB.db,"users",id,"profile"));if(uid!==id)return false;mergePresets(s.docs);return (store.presets[myId]||{}).t!==t}catch(e){return false}
+}
+const noSetup=w=>STAGES.every(([k])=>!w.stages[k].length&&!w.off[k]); // 工程の設定がまだ何もない作品
+const presetText=p=>STAGES.map(([k,l])=>p.off[k]?l+"：作業なし":p.stages[k].length?l+"："+p.stages[k].map(it=>(it.n||"項目")+" "+it.total).join("・"):"").filter(Boolean).join("　／　")||"（項目なし）";
+function applyPreset(w,p){
+  if(!noSetup(w))return; // 入力済みの内容は上書きしない
+  w.off={...p.off};w.stages=emptyStages();
+  for(const [k] of STAGES)w.stages[k]=p.stages[k].map(it=>({n:it.n,total:it.total,done:0}));
+  renderMine();queueSave();
+}
+// まだ設定のない作品にだけ「プリセットから入れる」を出す
+function renderPresetBox(){
+  const box=$("#presetbox");if(!box)return;box.replaceChildren();
+  const w=model.works.find(x=>x.id===curId),list=presets();if(!w||!list.length||!noSetup(w))return;
+  box.append(h("div",{className:"card"},h("b",{},"📋 プリセットから入れる"),h("p",{className:"note"},"押すと、作業なしの工程・項目・全体数がまとめて入ります。あとから自由に変えられます。"),
+    h("div",{className:"plist"},...list.map(p=>h("button",{type:"button",className:"btn",title:presetText(p),on:{click:()=>applyPreset(w,p)}},p.name)))));
+}
+// ⚙設定の中の一覧
+function presetList(edit,redraw){
+  const list=presets(),full=list.length>=MAX_PRESETS,cur=model.works.find(x=>x.id===curId);
+  const from=cur&&!noSetup(cur)?cur:null;
+  return [h("h3",{},"📋 原稿プリセット（"+list.length+" / "+MAX_PRESETS+"）"),
+    h("p",{className:"note"},"いつも同じ「作業なしの工程・項目・ページ数」を登録しておけます。「＋ 作品を追加」のあとに、ボタン1つで入ります。"),
+    ...list.map((p,i)=>{
+      let arm=false;const del=h("button",{type:"button",className:"btn",on:{click:()=>{
+        if(!arm){arm=true;del.textContent="もう一度押すと削除";setTimeout(()=>{arm=false;del.textContent="削除"},3000);return}
+        const l=presets(),at=l.findIndex(x=>JSON.stringify(x)===JSON.stringify(p));if(at>=0)l.splice(at,1);setPresets(l);redraw()}}},"削除");
+      return h("div",{className:"arow"},h("b",{},p.name),h("p",{},presetText(p)),h("div",{className:"ach"},h("button",{type:"button",className:"btn",on:{click:()=>edit(p,i)}},"✎ 編集"),del))}),
+    full?h("p",{className:"note"},"登録できるのは"+MAX_PRESETS+"種類までです。新しく作るには、どれかを削除してください。"):
+      h("div",{className:"ach"},h("button",{type:"button",className:"btn",on:{click:()=>edit(normPreset({name:"プリセット"+(list.length+1)}),-1)}},"＋ 新しく作る"),
+        from?h("button",{type:"button",className:"btn",on:{click:()=>edit(normPreset({name:from.title||"プリセット"+(list.length+1),off:from.off,stages:from.stages}),-1)}},"いま開いている作品から作る"):null)];
+}
+// 編集画面（保存を押すまで、登録内容は変わらない）
+function presetEditor(src,idx,back){
+  const orig=JSON.stringify(normPreset(src)),p=normPreset(src),body=h("div",{}),msg=h("span",{className:"note",style:"margin-right:auto;align-self:center"});
+  const nm=h("input",{type:"text",className:"title",maxLength:20,value:p.name,placeholder:"プリセット名（例：読み切り32P）","aria-label":"プリセット名"});
+  const draw=()=>body.replaceChildren(...STAGES.map(([k,l])=>h("div",{className:"arow pst"+(p.off[k]?" off":"")},
+    h("div",{className:"head"},h("b",{},l),h("button",{type:"button",className:"x",on:{click:()=>{if(p.off[k])delete p.off[k];else p.off[k]=true;draw()}}},p.off[k]?"作業ありに戻す":"作業なし")),
+    ...(p.off[k]?[h("div",{className:"note"},"作業なし（全体に含めません）")]:[
+      ...p.stages[k].map((it,i)=>h("div",{className:"row"},
+        h("input",{type:"text",value:it.n,placeholder:"項目名（例：ページ数）","aria-label":l+"の項目名",on:{input:e=>{it.n=e.target.value}}}),h("span",{className:"note"},"全体数"),
+        h("input",{type:"number",inputMode:"numeric",className:"num",min:0,step:1,value:it.total,"aria-label":l+"の全体数",on:{input:e=>{it.total=Math.max(0,Math.floor(+e.target.value||0))},focus:e=>e.target.select()}}),
+        h("button",{type:"button",className:"x",title:"削除",on:{click:()=>{p.stages[k].splice(i,1);draw()}}},"✕"))),
+      h("button",{type:"button",className:"add",on:{click:()=>{p.stages[k].push({n:"",total:0});draw();const a=body.children[STAGES.findIndex(x=>x[0]===k)].querySelectorAll("input[type=text]");a[a.length-1].focus()}}},"＋ 項目を追加")]))));
+  draw();
+  const save=()=>{
+    if(!nm.value.trim()){nm.focus();return}
+    p.name=nm.value;for(const [k] of STAGES)p.stages[k]=p.stages[k].filter(it=>it.n.trim()||it.total>0);
+    if(STAGES.every(([k])=>!p.off[k]&&!p.stages[k].length)){draw();msg.textContent="「作業なし」か項目を、1つ以上入れてください";return}
+    const list=presets(),at=idx>=0?list.findIndex(x=>JSON.stringify(x)===orig):-1; // 編集中に別の端末で並びが変わっても、同じものを探して直す
+    if(at<0&&list.length>=MAX_PRESETS){msg.textContent="登録できるのは"+MAX_PRESETS+"種類までです";return}
+    if(at>=0)list[at]=p;else list.push(p);
+    setPresets(list);back();
+  };
+  return h("div",{className:"panel",role:"dialog"},h("h2",{},idx>=0?"📋 プリセットを編集":"📋 プリセットを作る"),nm,body,
+    h("div",{className:"pact"},msg,h("button",{type:"button",className:"btn",on:{click:back}},"やめる"),h("button",{type:"button",className:"btn pri",on:{click:save}},"保存する")));
+}
 const refs={};
 function refreshStage(k,w){const p=pctOf(w.stages[k]),r=refs[k];r.pct.textContent=p+"%";r.bar.replaceChildren(bar(p));const t=allPct(w);refs.all.pct.textContent=t+"%";refs.all.bar.replaceChildren(bar(t,1));if(refs.cd)paint(refs.cd,w.due,t>=100);if(refs.res)paintResult(refs.res,w)}
 const fmtMD=ms=>{const d=new Date(ms);return (d.getMonth()+1)+"/"+d.getDate()};
@@ -701,6 +784,7 @@ function renderMine(){
   root.append(h("div",{className:"due"},h("span",{className:"note"},"締切日時"),
     h("input",{type:"datetime-local",value:w.due?toLocal(w.due):"",on:{change:e=>{w.due=e.target.value?new Date(e.target.value).getTime():null;paint(cd,w.due,allPct(w)>=100);queueSave()}}}),cd,del));
   const ei=expInfo(w);root.append(h("div",{className:ei.cls+" expline",style:"margin:-4px 0 12px"},ei.text));
+  root.append(h("div",{id:"presetbox"}));renderPresetBox();
   root.append(h("div",{id:"sharebox"}));renderShare();
   const ap=h("span",{className:"pct all"},allPct(w)+"%"),ab=h("div",{},bar(allPct(w),1));refs.all={pct:ap,bar:ab};
   root.append(h("div",{className:"card"},h("div",{className:"head"},h("b",{},"作品全体"),ap),ab));
@@ -724,7 +808,7 @@ function renderMine(){
             h("input",{type:"text",value:it.n,placeholder:"項目名（例：ページ数、コマ数、表紙）",on:{input:e=>{it.n=e.target.value},change:()=>queueSave(),keydown:enterCommit}}),
             h("span",{className:"note"},"全体数"),
             h("input",{type:"number",inputMode:"numeric",className:"num",min:0,step:1,value:it.total,on:{input:e=>{it.total=Math.max(0,Math.floor(+e.target.value||0));if(it.done>it.total)it.done=it.total;upd()}}}),
-            h("button",{className:"x",title:"削除",on:{click:()=>{w.stages[k].splice(i,1);draw();refreshStage(k,w);queueSave()}}},"✕")));
+            h("button",{className:"x",title:"削除",on:{click:()=>{w.stages[k].splice(i,1);draw();refreshStage(k,w);renderPresetBox();queueSave()}}},"✕")));
         }else{
           const dn=h("input",{type:"number",inputMode:"numeric",className:"num",min:0,max:it.total,step:1,value:it.done,on:{input:e=>{it.done=Math.min(it.total,Math.max(0,Math.floor(+e.target.value||0)));upd()},change:e=>{e.target.value=it.done}}});
           const set=v=>{it.done=Math.min(it.total,Math.max(0,v));dn.value=it.done;upd()};
@@ -736,7 +820,7 @@ function renderMine(){
               h("button",{className:"step plus",on:{click:()=>set(it.done+1)}},"＋"))));
         }
       });
-      if(detail)list.append(h("button",{className:"add",on:{click:()=>{w.stages[k].push({n:"",total:0,done:0});draw();queueSave()}}},"＋ 項目を追加"));
+      if(detail)list.append(h("button",{className:"add",on:{click:()=>{w.stages[k].push({n:"",total:0,done:0});draw();renderPresetBox();queueSave()}}},"＋ 項目を追加"));
     };
     draw();
     root.append(h("div",{className:"card"},h("div",{className:"head"},h("b",{},label),h("span",{className:"hg"},dBtn,offBtn,pct)),b,list));
@@ -830,13 +914,38 @@ function renderTeam(){
     root.append(sec);
   }
   if(groups.size<MAX_GROUPS)root.append(groupForm("＋ 別のグループに参加する",viewer?"パスワードが違うグループを、5つまで追加できます。":"パスワードが違うグループを、5つまで追加できます。作品ごとに、見せるグループを選べます。"));
+  if(!viewer)root.append(inviteCard());
+}
+
+/* ---- 閲覧者専用の画面（URLの最後に #viewer を付けて開く）---- */
+// 新規登録は必ず「閲覧のみ」になる。アカウントの種類の選択・進捗を作る側への切り替えは出さない
+const VIEWER_HASH="#viewer";
+const viewerPage=()=>CLOUD&&location.hash===VIEWER_HASH;
+function paintLogin(){
+  if(!CLOUD)return;const v=viewerPage();
+  $("#login").classList.toggle("vw",v);$("#rolebox").hidden=v;$("#tovw").hidden=v;
+  $("#ltitle").textContent=v?"👀 閲覧者専用 ログイン・新規登録":"ログイン";
+  $("#up").textContent=v?"閲覧者として新規登録":"新規登録";
+  $("#lmsg").textContent=v?"共有された漫画原稿の進捗を、見るだけの方の画面です。はじめての方は、好きなIDとパスワードを決めて「閲覧者として新規登録」を押してください。そのあと、作家さんから聞いた共有パスワードを入れると、進捗を見られます。"
+    :"IDとパスワードでログインします。はじめての方は「新規登録」を押してください。IDは半角英数字です（共有パスワードとは別のものです）。";
+  if(viewer)$("#upg").hidden=v;
+}
+addEventListener("hashchange",()=>{$("#lerr").textContent="";paintLogin()});
+// 「みんなの進捗」に出す、閲覧者を招待するためのURL
+function inviteCard(){
+  const ip=h("input",{type:"text",readOnly:true,value:location.href.split("#")[0]+VIEWER_HASH,"aria-label":"閲覧者専用画面のURL",on:{focus:e=>e.target.select()}});
+  const b=h("button",{type:"button",className:"btn",on:{click:async()=>{
+    try{await navigator.clipboard.writeText(ip.value);b.textContent="コピーしました"}catch(e){ip.focus();ip.select();b.textContent="選択しました。コピーしてください"}
+    setTimeout(()=>{b.textContent="URLをコピー"},3000)}}},"URLをコピー");
+  return h("div",{className:"card"},h("b",{},"👀 見るだけの人を招待する（編集者さんなど）"),
+    h("p",{className:"note"},"このURLと、共有パスワードを伝えてください。閲覧者専用の登録・ログイン画面が開きます。ここから登録した人は、進捗を見るだけのアカウントになります。"),h("div",{className:"vurl"},ip,b));
 }
 
 /* ---- ログイン ---- */
 function enterViewer(){
   viewer=true;
   $("#who").textContent=myId+"（閲覧のみ）";$("#login").hidden=true;$("#app").hidden=false;$("#status").textContent="";
-  $("#t1").hidden=true;$("#exp").hidden=true;$("#imp").hidden=true;$("#dname").hidden=true;$("#upg").hidden=false;
+  $("#t1").hidden=true;$("#exp").hidden=true;$("#imp").hidden=true;$("#dname").hidden=true;$("#upg").hidden=viewerPage();
   $("#notice").textContent="※ 閲覧専用のアカウントです。共有パスワードを入力すると、共有されている進捗を見られます。";
   tab(2);saveRole("viewer");applyApps();closeAppDlg();
 }
@@ -867,7 +976,7 @@ async function cloudAuth(signup){
   if(!FB){err.textContent="Firebaseに接続中です。少し待ってからお試しください";return}
   err.textContent="確認中…";
   const rs=document.querySelector("input[name=role]:checked");
-  pendingRole=signup?(rs&&rs.value==="viewer"?"viewer":"editor"):null;
+  pendingRole=signup?(viewerPage()||(rs&&rs.value==="viewer")?"viewer":"editor"):null;
   try{
     if(signup)await FB.au.createUserWithEmailAndPassword(FB.auth,emailOf(id),pw);
     else await FB.au.signInWithEmailAndPassword(FB.auth,emailOf(id),pw);
@@ -887,6 +996,7 @@ async function startCloud(u){
     role=pv&&(pv.role==="viewer"||pv.role==="editor")?pv.role:null;
     const cn=pv&&typeof pv.name==="string"?pv.name.trim().slice(0,20):"";
     if(cn){store.names[myId]=cn;persist()}else if(role==="editor"&&store.names[myId])needNameUp=true; // この端末にだけある表示名は、クラウドへ移す
+    if(role!=="viewer"&&!mergePresets(ps.docs))savePresetsCloud(); // この端末のほうが新しいプリセットは、クラウドへ写す
   }catch(e){}
   if(!role){
     role=pendingRole||store.roles[myId]||"editor";
@@ -923,6 +1033,7 @@ async function startCloud(u){
   if(window.crypto&&crypto.subtle)for(const it of list.slice(0,MAX_GROUPS))if(it&&it.pw)joinGroup(it.name,String(it.pw),true).catch(()=>{});
 }
 function resetSession(){
+  closeAppDlg();
   clearTimeout(saveTimer);closeGroups();for(const k of Object.keys(touched))delete touched[k];
   myId=null;uid=null;cloudIds=new Set();lastJson={};viewer=false;pendingRole=null;
   $("#app").hidden=true;$("#login").hidden=false;$("#upw").value="";$("#lerr").textContent="";
@@ -989,11 +1100,11 @@ const HELP=[
  ["table",[["種類","内容"],["進捗を作る","作品を登録して進捗を入力します。仲間に共有することもできます。"],["閲覧のみ","自分では進捗を作らず、共有された進捗を見るだけです。"]]],
  ["warn","パスワードを忘れても、再設定できません。IDとパスワードは忘れないように控えてください。"],
  ["h","2. 「自分の進捗」タブ"],
- ["ul",["「＋ 作品を追加」で作品を作ります。登録できる作品は1人15件までです。15件あるときは、古い作品の一覧が出るので、不要な作品を削除してから追加します（削除すると元に戻せません）。","作品名（例：第3話）と、締切日時を入れます。締切までの「あと○日○時間○分」が表示されます（3日以内はオレンジ、超過は赤）。","工程ごとの「⚙ 詳細設定」で、項目名と全体数を入力します（例：ページ数 20）。設定を閉じたら、項目ごとの完了数を、数字か「−」「＋」で入力します。","項目の％は 完了数 ÷ 全体数、工程の％はその工程の項目の％の平均です。「作品全体」は、作業なし以外の工程の％の平均です。","必要のない工程は、「作業なし」を押すと、全体の計算から外れます（「作業ありに戻す」で元に戻せます）。","「バックアップ」で自分の作品をファイルに保存でき、「復元」で読み込めます。","作品を切り替えるボタンは、いま開いている作品だけが色つき（テーマの差し色）で表示されます。","画面右上の丸いボタン（「バックアップ」の左）で、画面の色（カラーテーマ）を7種類から選べます。選んだ色は、この端末のブラウザに記憶されます。","作品全体が100%になると、締切のカウントダウンが止まって「👑 完成」に変わり、「🏆 リザルトを見る・PDFで保存」が出ます。リザルトには、締切より何日何時間はやく完成したか（超過した場合は、超過した時間）が残ります。リザルト画面で「PDFで保存（印刷）」を押し、プリンターの欄で「PDFに保存」を選ぶと、PDFにできます。"]],
+ ["ul",["「＋ 作品を追加」で作品を作ります。登録できる作品は1人15件までです。15件あるときは、古い作品の一覧が出るので、不要な作品を削除してから追加します（削除すると元に戻せません）。","作品名（例：第3話）と、締切日時を入れます。締切までの「あと○日○時間○分」が表示されます（3日以内はオレンジ、超過は赤）。","工程ごとの「⚙ 詳細設定」で、項目名と全体数を入力します（例：ページ数 20）。設定を閉じたら、項目ごとの完了数を、数字か「−」「＋」で入力します。","項目の％は 完了数 ÷ 全体数、工程の％はその工程の項目の％の平均です。「作品全体」は、作業なし以外の工程の％の平均です。","必要のない工程は、「作業なし」を押すと、全体の計算から外れます（「作業ありに戻す」で元に戻せます）。","いつも同じ設定で描く作品は、「⚙ 設定」の「原稿プリセット」に5種類まで登録できます（作業なしの工程・項目・全体数）。「＋ 作品を追加」のあとに出る「プリセットから入れる」で、まとめて入ります。プリセットをあとで直しても、すでに作った作品は変わりません。","「バックアップ」で自分の作品をファイルに保存でき、「復元」で読み込めます。","作品を切り替えるボタンは、いま開いている作品だけが色つき（テーマの差し色）で表示されます。","画面右上の丸いボタン（「バックアップ」の左）で、画面の色（カラーテーマ）を7種類から選べます。選んだ色は、この端末のブラウザに記憶されます。","作品全体が100%になると、締切のカウントダウンが止まって「👑 完成」に変わり、「🏆 リザルトを見る・PDFで保存」が出ます。リザルトには、締切より何日何時間はやく完成したか（超過した場合は、超過した時間）が残ります。リザルト画面で「PDFで保存（印刷）」を押し、プリンターの欄で「PDFに保存」を選ぶと、PDFにできます。"]],
  ["h","3. 「みんなの進捗」タブ（共有）"],
  ["ul",["仲間と同じ共有パスワードを入力して「参加する」を押すと、同じパスワードの人同士の進捗が見えます。グループ名は自分用のメモです。参加したグループは記憶され、グループ名は「✎」でいつでも書き換えられます。","作品名や項目名などの文字は、Enter を押したとき（または入力欄から離れたとき）に保存され、仲間に反映されます。打っている途中の文字は送られません。","パスワードが違うグループを、5つまで追加できます。「このグループから抜ける」は、2回押すと実行されます。","作品ごとに、見せるグループを選べます。「自分の進捗」タブの「この作品の共有先」で、見せたいグループにチェックを入れます。","新しく作った作品は、どのグループにも共有されません。見せたい作品だけ、チェックを入れてください。","作品全体が100%になって7日たつと、その作品の共有先のチェックが自動ですべて外れ、「みんなの進捗」から消えます。もう一度チェックを入れれば、また共有できます（そのあとは、完成を理由には外れません）。","進捗が30日動いていない作品は、「グループから抜けた」とみなして、共有先のチェックが自動ですべて外れます。仲間の画面からも消えます。もう一度チェックを入れれば、そこから30日、また共有されます。","共有パスワードは、どこにも登録されていません。全員が抜ける（または全員の進捗が30日動かない）と、そのグループは空になり、同じパスワードで新しく使い始められます。","画面上の「表示名（任意）」に入れた名前が、仲間に表示されます（空なら ID）。一度入れると記憶され、別の端末でログインしても同じ名前になります。","共有される進捗は、共有パスワードで暗号化されます。共有パスワードは、長めにしてください。","ユーザー名は、各ボックスの上の黒い帯に大きく出ます。帯の右の「▲」を押すと縮み、作品名と全体のゲージだけの簡易表示になります。「▼」を押すと、工程別の進捗が出ます。縮めた状態は、この端末に記憶されます。"]],
  ["h","4. 閲覧専用アカウント"],
- ["ul",["新規登録のときに「閲覧のみ」を選ぶと作れます。「みんなの進捗」タブだけが使えます。","共有パスワードを入力して、グループに参加すると、共有されている進捗を見られます。パスワードは、進捗を共有している人に教えてもらってください。","「⚙ 設定」の中の「進捗を作る側に切り替える」を2回押すと、進捗を作るアカウントになります（元には戻せません）。"]],
+ ["ul",["編集者さんなど、見るだけの人には「閲覧者専用の画面」のURLを伝えてください。「みんなの進捗」タブの下の「見るだけの人を招待する」でコピーできます。この画面から登録すると、必ず閲覧専用のアカウントになります。","ふつうの新規登録の画面で「閲覧のみ」を選んでも作れます。「みんなの進捗」タブだけが使えます。","共有パスワードを入力して、グループに参加すると、共有されている進捗を見られます。パスワードは、進捗を共有している人に教えてもらってください。","「⚙ 設定」の中の「進捗を作る側に切り替える」を2回押すと、進捗を作るアカウントになります（元には戻せません）。閲覧者専用の画面で開いているときは、このボタンは出ません。"]],
  ["h","5. 自動削除のルール"],
  ["ul",["作品は、最終更新から90日で自動的に削除されます。","作品名・締切・項目・全体数・完了数・「作業なし」を変更すると、その日から90日に延びます。共有先のチェックを変えるだけでは延びません。","画面の「🗑 最終更新から90日で自動削除（月/日・あと○日）」で、残りの日数を確認できます。残り14日以内はオレンジ、3日以内は赤になります。","残したい作品は、削除される前に「⚙ 設定」→「バックアップ」をしてください。復元・ログアウトも「⚙ 設定」の中にあります。"]],
  ["h","6. 原稿カレンダー・編集部カルテ"],
@@ -1067,8 +1178,9 @@ function setAppPref(k,v){const o=appPref();o[k]=v;try{localStorage.setItem(APPS_
 function applyApps(){const o=appPref();$("#calicon").hidden=viewer||o.cal!=="on";$("#karteicon").hidden=viewer||o.karte!=="on";$("#setbtn").hidden=false}
 // カレンダー・カルテが「閲覧専用か」を知るための端末メモ（Firebaseを読まずに判定するため）
 function saveRole(r){if(!uid)return;try{localStorage.setItem("gf.role.v1",JSON.stringify({uid,role:r}))}catch(e){}}
-function appDialog(first){let d=$("#appdlg");if(!d){d=h("div",{id:"appdlg"});d.addEventListener("click",e=>{if(e.target===d)closeAppDlg()});document.body.append(d)}
-  const draw=()=>{const o=appPref();
+function appDialog(first){let d=$("#appdlg");if(!d){d=h("div",{id:"appdlg"});d.addEventListener("click",e=>{if(e.target===d&&!d.dataset.edit)closeAppDlg()});document.body.append(d)}
+  const edit=(p,i)=>{d.dataset.edit="1";$("#hbtns").append(ACTS);d.replaceChildren(presetEditor(p,i,draw));d.firstChild.scrollTop=0}; // 編集中は、外側を押しても閉じない
+  const draw=()=>{const o=appPref();delete d.dataset.edit;
     const rows=viewer&&!first?[]:APPS.map(([k,ic,name,url,desc])=>h("div",{className:"arow"},h("b",{},ic+" "+name),h("p",{},desc),
       h("div",{className:"ach"},h("button",{type:"button",className:"btn"+(o[k]==="on"?" on":""),on:{click:()=>{setAppPref(k,"on");draw()}}},first?name+"をつかう":"つかう"),
         h("button",{type:"button",className:"btn"+(o[k]==="off"?" on":""),on:{click:()=>{setAppPref(k,"off");draw()}}},first?"いまはいい":"つかわない")),
@@ -1077,13 +1189,15 @@ function appDialog(first){let d=$("#appdlg");if(!d){d=h("div",{id:"appdlg"});d.a
     d.replaceChildren(h("div",{className:"panel",role:"dialog"},
       h("h2",{},first?"✨ 新しい機能があります":"⚙ 設定"),
       first?h("p",{className:"note"},"つかうものを選んでください。「つかう」にすると、画面の上にボタンが出ます。あとから「⚙ 設定」でいつでも変えられます。"):null,
+      ...(!first&&!viewer?presetList(edit,draw):[]),
       !first&&!viewer?h("h3",{},"📅📇 ほかの機能"):null,
       !first&&!viewer?h("p",{className:"note"},"「つかう」にすると、画面の上に📅・📇のボタンが出ます。「つかわない」のあいだも、ここから開けます。（この設定は、この端末に保存されます）"):null,
       ...rows,
       first?null:h("h3",{},"👤 アカウント・データ"),first?null:h("p",{className:"note"},viewer?"閲覧専用のアカウントです。":"バックアップは、作品のデータをファイルに保存します。復元で、そのファイルから戻せます。"),first?null:ACTS,h("div",{style:"text-align:right;margin-top:10px"},h("button",{type:"button",className:"btn",disabled:first&&!done,on:{click:closeAppDlg}},first?(done?"はじめる":"上で選んでください"):"閉じる"))))};
-  draw();d.hidden=false}
+  draw();d.hidden=false;
+  if(!first)pullPresets().then(ch=>{if(ch){renderPresetBox();if(!d.hidden&&!d.dataset.edit)draw()}})}
 const ACTS=$("#acts");$("#out").addEventListener("click",()=>closeAppDlg());
-function closeAppDlg(){const d=$("#appdlg");if(d)d.hidden=true}
+function closeAppDlg(){const d=$("#appdlg");if(d){d.hidden=true;delete d.dataset.edit}}
 $("#setbtn").onclick=()=>appDialog(false);
 applyApps();
 
@@ -1095,8 +1209,8 @@ if(!CLOUD){
   $("#lmsg").textContent="IDを入力してください。データはこの端末のブラウザ内にだけ保存されます（Firebase未設定のため共有機能はオフです）。";
   $("#uid").placeholder="ID（例：tanaka）";if(store.last)$("#uid").value=store.last;
 }else{
-  $("#lmsg").textContent="IDとパスワードでログインします。はじめての方は「新規登録」を押してください。IDは半角英数字です（共有パスワードとは別のものです）。";
-  $("#upw").hidden=false;$("#up").hidden=false;$("#rolebox").hidden=false;$("#uid").placeholder="ID（半角英数字 例：tanaka）";
+  paintLogin();
+  $("#upw").hidden=false;$("#up").hidden=false;$("#uid").placeholder="ID（半角英数字 例：tanaka）";
   loadFB().then(()=>FB.au.onAuthStateChanged(FB.auth,u=>{if(u)startCloud(u);else if(myId)resetSession()}))
     .catch(()=>{$("#lerr").textContent="Firebaseに接続できませんでした。ネットワークと FIREBASE_CONFIG を確認してください"});
 }
